@@ -36,6 +36,31 @@
 .input-book::-webkit-outer-spin-button,.input-book::-webkit-inner-spin-button,.input-amount::-webkit-outer-spin-button,.input-amount::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .input-book[type=number],.input-amount[type=number]{-moz-appearance:textfield}
 .row-error{font-size:11px;color:#ef4444;font-weight:600;display:none;margin-top:4px}
+/* --- Repayment calendar (from screenshot) --- */
+.cal-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.cal-toggle{display:flex;background:#eef2f7;border-radius:20px;overflow:hidden}
+.cal-toggle button{border:none;padding:8px 16px;font-size:13px;background:transparent;cursor:pointer}
+.cal-toggle button.active{background:var(--blue);color:#fff;font-weight:700;border-radius:20px}
+.month-nav{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px}
+.month-nav b{font-size:17px;font-weight:500}
+.nav-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:#eef2f7;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.nav-btn:hover{background:#e2e8f0}.nav-btn:active{background:var(--blue);color:#fff}
+.cal-table{width:100%;border-collapse:collapse;text-align:center}
+.cal-table th{font-weight:500;font-size:13px;padding:8px 2px;border-bottom:1px solid #e5e7eb;color:#6b7280}
+.cal-table td{padding:5px 2px;border-bottom:1px solid #f3f4f6;font-size:14px;color:#4b5563;height:54px;vertical-align:top}
+.cal-table td.dim{color:#d1d5db}
+.cal-day{cursor:pointer;border-radius:10px;padding:4px 2px;display:block}
+.cal-day:hover{background:#f3f4f6}
+.cal-circle{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:44px;height:44px;background:#d9ead3;border-radius:50%;color:#111827;font-weight:600;line-height:1.1;cursor:pointer}
+.cal-circle small{color:#2e7d32;font-weight:700;font-size:12px}
+.cal-selected{border:2px solid #2e7d32;border-radius:10px;padding:2px 6px;display:inline-block;background:#eaf5e8;cursor:pointer}
+.cal-selected .num{font-weight:700;font-size:16px;display:block}
+.cal-selected small{color:#2e7d32;font-weight:700;display:block;font-size:12px}
+.cal-details{margin:12px -16px -16px -16px}
+.cal-details h5{background:#eef1f4;padding:10px 16px;font-size:15px;font-weight:500;margin:0}
+.cal-details .row{padding:12px 16px}
+.cal-tag{background:#eef2f7;padding:4px 8px;border-radius:6px;font-size:12px}
+.cal-check{width:22px;height:22px;background:#2e9e4a;color:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
 @media(max-width:768px){.grid4{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}}
 </style>
 
@@ -114,13 +139,39 @@
   </div>
 </div>
 
+<!-- Repayment History: List / Calendar with Prev / Next month -->
 <div class="info">
-  <h4>Repayment History ({{ repayments.count }})</h4>
-  {% for r in repayments %}
-  <div class="row"><span>Book #{{ r.book_number }} • {{ r.collected_at|date:"d M Y H:i" }} • {{ r.get_payment_mode_display }}</span><span><b>UGX {{ r.amount_paid|intcomma }}</b> <span style="font-size:11px;color:#6b7280">by {{ r.collected_by|default:"-" }}</span></span></div>
-  {% empty %}
-  <div style="text-align:center;padding:20px;color:#6b7280;font-size:13px">No repayments yet. Loan must be DISBURSED to collect.</div>
-  {% endfor %}
+  <div class="cal-head">
+    <h4 style="margin:0">Repayment History ({{ repayments.count }}) &nbsp;•&nbsp; Total: UGX {{ total_paid|intcomma }}</h4>
+    <div class="cal-toggle">
+      <button type="button" id="listBtn">List</button>
+      <button type="button" id="calBtn" class="active">Calendar</button>
+    </div>
+  </div>
+
+  <!-- LIST VIEW (your original) -->
+  <div id="listView" style="display:none">
+    {% for r in repayments %}
+    <div class="row"><span>Book #{{ r.book_number }} • {{ r.collected_at|date:"d M Y H:i" }} • {{ r.get_payment_mode_display }}</span><span><b>UGX {{ r.amount_paid|intcomma }}</b> <span style="font-size:11px;color:#6b7280">by {{ r.collected_by|default:"-" }}</span></span></div>
+    {% empty %}
+    <div style="text-align:center;padding:20px;color:#6b7280;font-size:13px">No repayments yet. Loan must be DISBURSED to collect.</div>
+    {% endfor %}
+  </div>
+
+  <!-- CALENDAR VIEW -->
+  <div id="calendarView">
+    <div class="month-nav">
+      <button type="button" class="nav-btn" id="prevBtn" aria-label="Previous month" title="Previous month">‹</button>
+      <b id="monthLabel"></b>
+      <button type="button" class="nav-btn" id="nextBtn" aria-label="Next month" title="Next month">›</button>
+    </div>
+    <table class="cal-table">
+      <thead><tr><th>Sun</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th></tr></thead>
+      <tbody id="calendarBody"></tbody>
+    </table>
+    <div class="cal-details" id="dayDetails"></div>
+    <div id="noPayments" style="display:none;text-align:center;padding:18px;color:#6b7280;font-size:13px">No repayments in this month.</div>
+  </div>
 </div>
 
 <!-- UPDATED MODAL - Book No (number) + Amount only -->
@@ -131,22 +182,18 @@
       <span onclick="closeModal()" style="cursor:pointer;font-size:24px">×</span>
     </div>
     <div style="font-size:12px;color:#6b7280;margin-bottom:16px">LN-{{ loan.id|stringformat:"04d" }} • {{ client.full_name }} • Bal: UGX {{ balance|intcomma }}</div>
-    
     <form method="post" action="{% url 'transactions:repay' loan.pk %}" id="repayForm">
       {% csrf_token %}
-      
       <label style="font-size:11px;font-weight:700;color:#374151;text-transform:uppercase">Book No *</label>
       <input id="bookField" name="book_number" type="number" inputmode="numeric" min="1" step="1" required placeholder="e.g. 12"
              oninput="this.value=this.value.replace(/[^0-9]/g,'')"
              class="input-book" style="margin:6px 0 2px">
       <div id="bookError" class="row-error">Already used</div>
       <div style="height:12px"></div>
-
       <label style="font-size:11px;font-weight:700;color:#374151;text-transform:uppercase">Amount (UGX) *</label>
       <input id="amountField" name="amount_paid" type="number" required min="500" max="{{ balance }}" step="100" placeholder="0"
              class="input-amount" style="margin:6px 0 4px">
       <div style="font-size:11px;color:#6b7280">Max: UGX {{ balance|intcomma }} • Total: {{ total_due|intcomma }}</div>
-
       <div style="display:flex;gap:10px;margin-top:18px">
         <button type="button" onclick="closeModal()" class="btn btn-outline" style="flex:1">Cancel</button>
         <button type="submit" id="submitBtn" class="btn btn-blue" style="flex:1">Save Payment</button>
@@ -158,11 +205,9 @@
 <script>
 function openModal(){document.getElementById('repayModal').style.display='flex'; document.getElementById('bookField').focus();}
 function closeModal(){document.getElementById('repayModal').style.display='none';}
-
 const bookField = document.getElementById('bookField');
 const bookError = document.getElementById('bookError');
 const submitBtn = document.getElementById('submitBtn');
-
 bookField.addEventListener('blur', async function(){
   const val = this.value.trim();
   if(!val) return;
@@ -180,5 +225,91 @@ bookField.addEventListener('blur', async function(){
     }
   } catch(e){}
 });
+
+/* --- Calendar: built from the same `repayments` queryset, no view change needed --- */
+const REPAYMENTS = [
+  {% for r in repayments %}
+  { date:"{{ r.collected_at|date:'Y-m-d' }}", label:"{{ r.collected_at|date:'d M Y' }}", time:"{{ r.collected_at|date:'H:i' }}", book:{{ r.book_number }}, mode:"{{ r.get_payment_mode_display|escapejs }}", amount:{{ r.amount_paid }}, amount_fmt:"{{ r.amount_paid|intcomma }}", by:"{{ r.collected_by|default:'-'|escapejs }}" }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+function fmtK(n){ return n >= 1000 ? (n/1000).toFixed(n % 1000 === 0 ? 0 : 1).replace(/\.0$/,'') + 'k' : String(n); }
+// Start on the month of the newest repayment, else today (order-independent)
+let current = new Date();
+if (REPAYMENTS.length){
+  const newest = REPAYMENTS.map(r=>r.date).sort().pop().split('-');
+  current = new Date(+newest[0], +newest[1]-1, 1);
+}
+let selectedDate = REPAYMENTS.length ? REPAYMENTS.map(r=>r.date).sort().pop() : null;
+
+function dayTotal(dateStr){ return REPAYMENTS.filter(r=>r.date===dateStr).reduce((s,r)=>s+r.amount,0); }
+function showDay(dateStr){
+  const items = REPAYMENTS.filter(r=>r.date===dateStr);
+  const box = document.getElementById('dayDetails');
+  const empty = document.getElementById('noPayments');
+  if(!items.length){ box.innerHTML=''; return; }
+  empty.style.display='none';
+  box.innerHTML = '<h5>' + items[0].label + ' Details</h5>' +
+    items.map(r=>'<div class="row"><span><span class="cal-tag">[Book #'+r.book+'</span> <span class="cal-tag">['+r.mode+']</span> '+r.time+'</span><span><b>UGX '+r.amount_fmt+'</b> <span class="cal-check">✓</span></span></div>').join('');
+}
+function renderCalendar(){
+  const y = current.getFullYear(), m = current.getMonth();
+  document.getElementById('monthLabel').textContent = MONTHS[m] + ' ' + y;
+  const firstDay = new Date(y, m, 1).getDay();
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+  const daysInPrev = new Date(y, m, 0).getDate();
+  let html='', day=1, next=1, hasAny=false;
+  for(let r=0;r<6;r++){
+    html += '<tr>';
+    for(let c=0;c<7;c++){
+      const idx = r*7+c;
+      if(idx < firstDay){ html += '<td class="dim">'+(daysInPrev-firstDay+idx+1)+'</td>'; }
+      else if(day > daysInMonth){ html += '<td class="dim">'+(next++)+'</td>'; }
+      else{
+        const ds = y+'-'+String(m+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+        const total = dayTotal(ds);
+        if(total>0) hasAny=true;
+        if(ds===selectedDate && total>0){
+          html += '<td><span class="cal-selected" data-date="'+ds+'"><span class="num">'+day+'</span><small>'+fmtK(total)+'</small></span></td>';
+        } else if(total>0){
+          html += '<td><span class="cal-circle" data-date="'+ds+'">'+day+'<small>'+fmtK(total)+'</small></span></td>';
+        } else {
+          html += '<td><span class="cal-day" data-date="'+ds+'">'+day+'</span></td>';
+        }
+        day++;
+      }
+    }
+    html += '</tr>';
+    if(day > daysInMonth && r>=4) break;
+  }
+  document.getElementById('calendarBody').innerHTML = html;
+  document.getElementById('noPayments').style.display = hasAny ? 'none' : 'block';
+  // Click a day -> select it + show its details
+  document.querySelectorAll('#calendarBody [data-date]').forEach(el=>{
+    el.addEventListener('click', ()=>{ selectedDate = el.dataset.date; renderCalendar(); showDay(selectedDate); });
+  });
+  // Keep details in sync when month changes
+  if(selectedDate){
+    const sd = new Date(selectedDate+'T00:00:00');
+    if(sd.getFullYear()===y && sd.getMonth()===m) showDay(selectedDate);
+    else document.getElementById('dayDetails').innerHTML='';
+  }
+}
+document.getElementById('prevBtn').addEventListener('click', ()=>{ current.setMonth(current.getMonth()-1); renderCalendar(); });
+document.getElementById('nextBtn').addEventListener('click', ()=>{ current.setMonth(current.getMonth()+1); renderCalendar(); });
+document.getElementById('listBtn').addEventListener('click', ()=>{
+  document.getElementById('listView').style.display='block';
+  document.getElementById('calendarView').style.display='none';
+  document.getElementById('listBtn').classList.add('active');
+  document.getElementById('calBtn').classList.remove('active');
+});
+document.getElementById('calBtn').addEventListener('click', ()=>{
+  document.getElementById('listView').style.display='none';
+  document.getElementById('calendarView').style.display='block';
+  document.getElementById('calBtn').classList.add('active');
+  document.getElementById('listBtn').classList.remove('active');
+});
+renderCalendar();
+if(selectedDate) showDay(selectedDate);
 </script>
 {% endblock %}

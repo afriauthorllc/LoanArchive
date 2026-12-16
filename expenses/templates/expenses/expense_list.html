@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Branch Expenses - LoanArchive{% endblock title %}
+{% block content %}
+<style>
+.expense-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.expense-title{font-size:20px;font-weight:800;color:var(--blue)}
+.expense-grid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:14px;align-items:start}
+.expense-panel{background:white;border:1px solid var(--border);border-radius:12px;padding:16px}
+.expense-panel h3{margin:0 0 12px;font-size:15px}
+.expense-form{display:grid;gap:11px}
+.expense-form label,.filter-row label{display:block;font-size:11px;font-weight:700;color:#6b7280;margin-bottom:4px}
+.expense-form input,.expense-form select{width:100%;padding:10px 11px;border:1px solid var(--border);border-radius:8px;font-size:13px;box-sizing:border-box}
+.expense-submit{border:0;background:var(--blue);color:white;padding:11px;border-radius:8px;font-weight:700;cursor:pointer}
+.filter-row{display:flex;gap:9px;align-items:end;flex-wrap:wrap;margin-bottom:12px}
+.filter-row>div{flex:1;min-width:120px}
+.filter-row input,.filter-row select{width:100%;box-sizing:border-box;padding:9px;border:1px solid var(--border);border-radius:8px;font-size:12px}
+.filter-button{border:0;background:var(--blue);color:white;padding:10px 14px;border-radius:8px;font-weight:700;cursor:pointer}
+.expense-total{padding:12px;background:#eff6ff;border-radius:9px;margin-bottom:12px;font-size:12px;color:#374151}
+.expense-total strong{display:block;font-size:18px;color:#111827;margin-top:3px}
+.expense-table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:9px}
+.expense-table{width:100%;border-collapse:collapse;min-width:560px}
+.expense-table th{background:#f9fafb;color:#6b7280;text-align:left;font-size:10px;padding:11px;text-transform:uppercase}
+.expense-table td{padding:11px;font-size:12px;border-top:1px solid var(--border);vertical-align:top}
+.expense-error{color:#dc2626;font-size:11px}
+@media(max-width:850px){.expense-grid{grid-template-columns:1fr}}
+</style>
+
+<div class="expense-header">
+  <div class="expense-title">Branch Expenses</div>
+</div>
+
+{% if not has_branches %}
+<div class="expense-panel">No branch is assigned to your account, so expenses cannot be recorded or viewed.</div>
+{% else %}
+<div class="expense-grid">
+  <section class="expense-panel">
+    <h3>Record an expense</h3>
+    <form method="post" class="expense-form">
+      {% csrf_token %}
+      {% for field in form %}
+      <div>
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<div class="expense-error">{{ error }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+      {% if form.non_field_errors %}<div class="expense-error">{{ form.non_field_errors }}</div>{% endif %}
+      <button class="expense-submit" type="submit">Save expense</button>
+    </form>
+  </section>
+
+  <section class="expense-panel">
+    <h3>Expense history</h3>
+    <form method="get" class="filter-row">
+      <div><label for="expense-from">From</label><input id="expense-from" type="date" name="from" value="{{ start_date|date:'Y-m-d' }}"></div>
+      <div><label for="expense-to">To</label><input id="expense-to" type="date" name="to" value="{{ end_date|date:'Y-m-d' }}"></div>
+      {% if branches.count > 1 %}
+      <div>
+        <label for="expense-branch">Branch</label>
+        <select id="expense-branch" name="branch">
+          <option value="">All branches</option>
+          {% for branch in branches %}<option value="{{ branch.pk }}" {% if selected_branch == branch.pk|stringformat:"s" %}selected{% endif %}>{{ branch.name }}</option>{% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <button class="filter-button" type="submit">Filter</button>
+    </form>
+    <div class="expense-total">Total expenses for this period<strong>UGX {{ total_expenses|floatformat:0|intcomma }}</strong></div>
+    <div class="expense-table-wrap">
+      <table class="expense-table">
+        <thead><tr><th>Date</th><th>Branch</th><th>Category</th><th>Description</th><th>Amount</th><th>Recorded by</th></tr></thead>
+        <tbody>
+          {% for expense in expenses %}
+          <tr>
+            <td>{{ expense.expense_date|date:"d M Y" }}</td>
+            <td>{{ expense.branch.name }}</td>
+            <td>{{ expense.get_category_display }}</td>
+            <td>{{ expense.description }}</td>
+            <td>UGX {{ expense.amount|floatformat:0|intcomma }}</td>
+            <td>{{ expense.recorded_by.get_full_name|default:expense.recorded_by.username|default:"-" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" style="text-align:center;color:#6b7280">No expenses recorded for this period.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endif %}
+{% endblock content %}

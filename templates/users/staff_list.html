@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Staff Management - LoanArchive{% endblock title %}
+{% block content %}
+<style>
+.staff-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:12px}
+.staff-title{font-size:20px;font-weight:800;color:var(--blue)}
+.staff-layout{display:grid;grid-template-columns:minmax(260px,320px) 1fr;gap:14px;align-items:start}
+.staff-panel{background:white;border:1px solid var(--border);border-radius:12px;padding:16px}
+.staff-panel h3{font-size:15px;margin-bottom:12px}
+.staff-form{display:grid;gap:10px}
+.staff-form label,.staff-filter label{display:block;font-size:11px;font-weight:700;color:#6b7280;margin-bottom:4px}
+.staff-form input,.staff-form select,.staff-filter input,.staff-filter select{width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:13px;box-sizing:border-box}
+.staff-submit{border:0;background:var(--blue);color:white;padding:11px;border-radius:8px;font-weight:700;cursor:pointer}
+.staff-filter{display:flex;gap:8px;margin-bottom:12px}
+.staff-filter>div{flex:1}
+.staff-filter button{border:0;background:var(--blue);color:white;border-radius:8px;padding:0 14px;font-weight:700}
+.staff-table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:9px}
+.staff-table{width:100%;border-collapse:collapse;min-width:760px}
+.staff-table th{background:#f9fafb;text-align:left;font-size:10px;color:#6b7280;padding:11px;text-transform:uppercase}
+.staff-table td{padding:11px;font-size:12px;border-top:1px solid var(--border)}
+.staff-name{font-weight:700;color:#111827}
+.staff-meta{font-size:11px;color:#6b7280;margin-top:3px}
+.staff-status{display:inline-block;padding:3px 8px;border-radius:10px;font-size:10px;font-weight:700}
+.staff-active{background:#dcfce7;color:#166534}
+.staff-suspended{background:#fee2e2;color:#991b1b}
+.staff-actions{display:flex;gap:6px;flex-wrap:wrap}
+.staff-actions form{margin:0}
+.staff-actions .btn{padding:5px 9px;font-size:10px}
+.btn-danger{border-color:#dc2626;color:#dc2626}
+.btn-danger:hover{background:#dc2626;color:white}
+.staff-error{color:#dc2626;font-size:11px}
+@media(max-width:850px){.staff-layout{grid-template-columns:1fr}.staff-header{align-items:flex-start}}
+</style>
+
+<div class="staff-header">
+  <div class="staff-title">Staff Management</div>
+</div>
+
+<div class="staff-layout">
+  <section class="staff-panel">
+    <h3>Register staff</h3>
+    <form method="post" class="staff-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="register">
+      {% for field in form %}
+      <div>
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<div class="staff-error">{{ error }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+      {% if form.non_field_errors %}<div class="staff-error">{{ form.non_field_errors }}</div>{% endif %}
+      <button type="submit" class="staff-submit">Create staff account</button>
+    </form>
+  </section>
+
+  <section class="staff-panel">
+    <h3>Company staff</h3>
+    <form method="get" class="staff-filter">
+      {% if request.user.is_superuser %}
+      <div>
+        <label for="staff-company">Company</label>
+        <select id="staff-company" name="company">
+          <option value="">All companies</option>
+          {% for company in companies %}
+          <option value="{{ company.pk }}" {% if selected_company_id == company.pk|stringformat:"s" %}selected{% endif %}>{{ company.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div>
+        <label for="staff-search">Search</label>
+        <input id="staff-search" name="q" value="{{ search }}" placeholder="Name or email">
+      </div>
+      <button type="submit">Filter</button>
+    </form>
+
+    <div class="staff-table-wrap">
+      <table class="staff-table">
+        <thead><tr><th>Staff member</th><th>Role</th><th>Branch</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+        {% for member in staff %}
+          <tr>
+            <td>
+              <div class="staff-name">{{ member.get_full_name|default:member.username }}</div>
+              <div class="staff-meta">{{ member.email }}</div>
+              {% if request.user.is_superuser %}<div class="staff-meta">{{ member.company.name|default:"No company" }}</div>{% endif %}
+            </td>
+            <td>{{ member.get_role_display }}</td>
+            <td>{{ member.branch.name|default:"Not assigned" }}</td>
+            <td>
+              {% if member.is_active %}
+              <span class="staff-status staff-active">Active</span>
+              {% else %}
+              <span class="staff-status staff-suspended">Suspended</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="staff-actions">
+                <a href="{% url 'users:staff_edit' member.pk %}" class="btn">Edit</a>
+                <form method="post" action="{% url 'users:staff_set_active' member.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn {% if member.is_active %}btn-danger{% endif %}">
+                    {% if member.is_active %}Suspend{% else %}Reactivate{% endif %}
+                  </button>
+                </form>
+                <form method="post" action="{% url 'users:staff_reset_password' member.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn">Reset password</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" style="text-align:center;color:#6b7280;padding:20px">No staff accounts found.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock content %}

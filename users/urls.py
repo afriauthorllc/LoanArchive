@@ -11,6 +11,10 @@ urlpatterns = [
     path('logout/', views.logout_view, name='logout'),
     path('profile/', views.profile, name='profile'),
     path('change-password/', views.force_password_change, name='force_password_change'),
+    path('staff/', views.staff_list, name='staff'),
+    path('staff/<int:pk>/edit/', views.staff_edit, name='staff_edit'),
+    path('staff/<int:pk>/set-active/', views.staff_set_active, name='staff_set_active'),
+    path('staff/<int:pk>/reset-password/', views.staff_reset_password, name='staff_reset_password'),
 
     # --- Password Reset ---
     path('password-reset/', auth_views.PasswordResetView.as_view(

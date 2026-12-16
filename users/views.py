@@ -8,9 +8,16 @@ from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth import update_session_auth_hash
 from django.core.mail import send_mail
 from django.core.exceptions import PermissionDenied
+from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .forms import StaffRegistrationForm, StaffUpdateForm
+from billing.models import Subscription
+from billing.plans import PLANS
+from clients.models import Client
+from loans.models import Loan
+from transactions.models import Repayment
+
+from .forms import BranchForm, StaffRegistrationForm, StaffUpdateForm
 from .models import Branch, Company, User
 
 
@@ -51,8 +58,149 @@ def _require_staff_manager(user):
         raise PermissionDenied
 
 
+def _require_branch_manager(user):
+    if user.role != User.Role.OWNER or not user.company_id:
+        raise PermissionDenied
+
+
 def _get_staff(user, pk):
     return get_object_or_404(_staff_queryset(user), pk=pk)
+
+
+def _company_branch(user, pk):
+    return get_object_or_404(Branch, pk=pk, company_id=user.company_id)
+
+
+@login_required
+def branch_management(request):
+    _require_branch_manager(request.user)
+    company_branches = list(
+        Branch.objects.filter(company_id=request.user.company_id).order_by('name')
+    )
+    branch_ids = [branch.pk for branch in company_branches]
+
+    loan_stats = {
+        row['branch_id']: row
+        for row in Loan.objects.filter(branch_id__in=branch_ids)
+        .values('branch_id')
+        .annotate(
+            loan_count=Count('pk'),
+            active_loan_count=Count('pk', filter=Q(status=Loan.Status.DISBURSED)),
+            defaulted_loan_count=Count('pk', filter=Q(status=Loan.Status.DEFAULTED)),
+            disbursed_principal=Sum(
+                'principal_amount',
+                filter=Q(status__in=[
+                    Loan.Status.DISBURSED,
+                    Loan.Status.FULLY_PAID,
+                    Loan.Status.DEFAULTED,
+                ]),
+            ),
+        )
+    }
+    client_counts = {
+        row['branch_id']: row['total']
+        for row in Client.objects.filter(branch_id__in=branch_ids)
+        .values('branch_id')
+        .annotate(total=Count('pk'))
+    }
+    staff_counts = {
+        row['branch_id']: row['total']
+        for row in User.objects.filter(branch_id__in=branch_ids, role__in=STAFF_ROLES)
+        .values('branch_id')
+        .annotate(total=Count('pk'))
+    }
+    collection_totals = {
+        row['branch_id']: row['total']
+        for row in Repayment.objects.filter(branch_id__in=branch_ids, is_voided=False)
+        .values('branch_id')
+        .annotate(total=Sum('amount_paid'))
+    }
+    subscriptions = {
+        subscription.branch_id: subscription
+        for subscription in Subscription.objects.filter(branch_id__in=branch_ids)
+    }
+
+    for branch in company_branches:
+        stats = loan_stats.get(branch.pk, {})
+        branch.client_count = client_counts.get(branch.pk, 0)
+        branch.staff_count = staff_counts.get(branch.pk, 0)
+        branch.loan_count = stats.get('loan_count', 0)
+        branch.active_loan_count = stats.get('active_loan_count', 0)
+        branch.defaulted_loan_count = stats.get('defaulted_loan_count', 0)
+        branch.disbursed_principal = stats.get('disbursed_principal') or 0
+        branch.collections_total = collection_totals.get(branch.pk) or 0
+        branch.subscription = subscriptions.get(branch.pk)
+        if branch.subscription is None:
+            branch.subscription, _ = Subscription.objects.get_or_create(branch=branch)
+        branch.plan = next(
+            (
+                plan for plan in PLANS
+                if branch.subscription and plan['amount'] == branch.subscription.amount
+            ),
+            PLANS[0],
+        )
+        if branch.subscription and branch.plan is PLANS[0] and branch.subscription.amount:
+            branch.plan = {
+                'slug': 'custom',
+                'name': branch.subscription.plan_name,
+                'amount': branch.subscription.amount,
+            }
+
+    create_form = BranchForm()
+    if request.method == 'POST' and request.POST.get('action') == 'create':
+        create_form = BranchForm(request.POST)
+        if create_form.is_valid():
+            branch = create_form.save(commit=False)
+            branch.company = request.user.company
+            branch.save()
+            messages.success(request, f'{branch.name} was created.')
+            return redirect('users:branches')
+
+    return render(request, 'users/branch_management.html', {
+        'branches': company_branches,
+        'create_form': create_form,
+        'plans': PLANS,
+    })
+
+
+@login_required
+def branch_update(request, pk):
+    _require_branch_manager(request.user)
+    if request.method != 'POST':
+        raise PermissionDenied
+    branch = _company_branch(request.user, pk)
+    form = BranchForm(request.POST, instance=branch)
+    if form.is_valid():
+        branch = form.save()
+        messages.success(request, f'{branch.name} details were updated.')
+    else:
+        messages.error(request, 'Branch details were not saved. Enter a branch name and try again.')
+    return redirect('users:branches')
+
+
+@login_required
+def branch_update_plan(request, pk):
+    _require_branch_manager(request.user)
+    if request.method != 'POST':
+        raise PermissionDenied
+    branch = _company_branch(request.user, pk)
+    selected_plan = next(
+        (plan for plan in PLANS if plan['slug'] == request.POST.get('plan')),
+        None,
+    )
+    if selected_plan is None:
+        messages.error(request, 'Select a valid subscription plan.')
+        return redirect('users:branches')
+
+    subscription, _ = Subscription.objects.get_or_create(branch=branch)
+    subscription.plan_name = selected_plan['name']
+    subscription.amount = selected_plan['amount']
+    subscription.save(update_fields=['plan_name', 'amount'])
+    messages.success(
+        request,
+        f'{branch.name} is set to the {selected_plan["name"]} plan. This does not process a payment.',
+    )
+    return redirect('users:branches')
 
 
 @login_required
@@ -60,18 +208,30 @@ def staff_list(request):
     _require_staff_manager(request.user)
 
     selected_company_id = request.GET.get('company', '')
+    selected_branch_id = request.GET.get('branch', '')
     staff = _staff_queryset(request.user)
     companies = Company.objects.all()
+    company_branches = Branch.objects.none()
 
     if request.user.is_superuser:
         if selected_company_id:
             if companies.filter(pk=selected_company_id).exists():
                 staff = staff.filter(company_id=selected_company_id)
+                company_branches = Branch.objects.filter(company_id=selected_company_id)
             else:
                 selected_company_id = ''
+        if selected_branch_id and company_branches.filter(pk=selected_branch_id).exists():
+            staff = staff.filter(branch_id=selected_branch_id)
+        else:
+            selected_branch_id = ''
     else:
         selected_company_id = str(request.user.company_id or '')
         staff = staff.filter(company_id=request.user.company_id)
+        company_branches = Branch.objects.filter(company_id=request.user.company_id)
+        if selected_branch_id and company_branches.filter(pk=selected_branch_id).exists():
+            staff = staff.filter(branch_id=selected_branch_id)
+        else:
+            selected_branch_id = ''
 
     search = request.GET.get('q', '').strip()
     if search:
@@ -132,7 +292,9 @@ def staff_list(request):
         'staff': staff.order_by('first_name', 'last_name', 'email'),
         'form': form,
         'companies': companies,
+        'company_branches': company_branches,
         'selected_company_id': selected_company_id,
+        'selected_branch_id': selected_branch_id,
         'search': search,
     })
 

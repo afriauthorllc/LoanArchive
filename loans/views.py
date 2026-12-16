@@ -5,7 +5,8 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.http import JsonResponse
-from django.db.models import Q
+from django.db.models import Q, Sum, Value, DecimalField
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django.contrib import messages
 from django.db import IntegrityError
@@ -39,6 +40,31 @@ def loan_list(request):
         'loan_count': loan_count,
         'status_filter': status,
         'search_q': q,
+    })
+
+@login_required
+def active_loan_list(request):
+    loans = Loan.objects.filter(
+        status=Loan.Status.DISBURSED,
+    ).select_related(
+        'client', 'branch',
+    ).annotate(
+        amount_paid=Coalesce(
+            Sum('repayments__amount_paid', filter=Q(repayments__is_voided=False)),
+            Value(Decimal('0.00')),
+            output_field=DecimalField(max_digits=12, decimal_places=2),
+        )
+    ).order_by('-disbursed_at', '-applied_at')
+
+    if getattr(request.user, 'role', None) == 'FIELD_OFFICER':
+        loans = loans.filter(created_by_officer=request.user)
+
+    for loan in loans:
+        loan.current_balance = max(loan.total_payable - loan.amount_paid, Decimal('0.00'))
+
+    return render(request, 'loans/active_loan_list.html', {
+        'loans': loans,
+        'loan_count': loans.count(),
     })
 
 @login_required

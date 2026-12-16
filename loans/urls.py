@@ -5,6 +5,7 @@ app_name = 'loans'
 
 urlpatterns = [
     path('', views.loan_list, name='list'),
+    path('active/', views.active_loan_list, name='active_list'),
     path('create/', views.create_loan, name='create_loan'),
     path('create-application/', views.create_loan_application, name='create_application'),
     path('<int:pk>/', views.loan_detail, name='detail'),

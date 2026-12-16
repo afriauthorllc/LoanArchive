@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Active Loans - Loan Archive{% endblock title %}
+{% block content %}
+<style>
+.active-loans-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.active-loans-title{font-size:20px;font-weight:700;color:var(--blue)}
+.active-loans-title span{font-size:14px;color:#6b7280;font-weight:400;margin-left:6px}
+.active-loans-table-wrap{background:white;border:1px solid var(--border);border-radius:8px;overflow-x:auto}
+.active-loans-table{width:100%;border-collapse:collapse;min-width:950px}
+.active-loans-table th{font-size:11px;text-transform:uppercase;color:#6b7280;padding:12px;text-align:left;background:#f9fafb;white-space:nowrap}
+.active-loans-table td{padding:12px;font-size:13px;border-top:1px solid var(--border);vertical-align:top}
+.active-loans-table .secondary{display:block;color:#6b7280;font-size:11px;margin-top:3px}
+.active-loans-table .amount{white-space:nowrap}
+.active-loans-table .balance{font-weight:700;color:#92400e}
+.active-loan-card{display:none;background:white;border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px}
+.active-loan-card-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px}
+.active-loan-card-name{font-weight:700;color:#111827}
+.active-loan-card-row{display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:5px 0;border-top:1px solid #f3f4f6}
+.active-loan-card-row span:first-child{color:#6b7280}
+.active-loan-card-row span:last-child{text-align:right;font-weight:600}
+.active-loan-empty{text-align:center;padding:24px;color:#6b7280;background:white;border:1px solid var(--border);border-radius:8px}
+.loan-detail-link{color:var(--blue);font-weight:700;text-decoration:none;white-space:nowrap}
+.loan-detail-link:hover{text-decoration:underline}
+@media(max-width:768px){.active-loans-table-wrap{display:none}.active-loan-card{display:block}}
+</style>
+
+<div class="active-loans-header">
+  <div class="active-loans-title">Active Loans <span>({{ loan_count }})</span></div>
+</div>
+
+{% for loan in loans %}
+  <article class="active-loan-card">
+    <div class="active-loan-card-head">
+      <div class="active-loan-card-name">#{{ loan.pk }} · {{ loan.client.full_name }}</div>
+      <a class="loan-detail-link" href="{% url 'loans:detail' loan.pk %}">Details</a>
+    </div>
+    <div class="active-loan-card-row"><span>Phone</span><span>{{ loan.client.telephone_number }}</span></div>
+    <div class="active-loan-card-row"><span>Branch</span><span>{{ loan.branch.name }}</span></div>
+    <div class="active-loan-card-row"><span>Principal</span><span>UGX {{ loan.principal_amount|floatformat:0|intcomma }}</span></div>
+    <div class="active-loan-card-row"><span>Terms</span><span>{{ loan.interest_rate }}% · {{ loan.duration_months }} months</span></div>
+    <div class="active-loan-card-row"><span>Total payable</span><span>UGX {{ loan.total_payable|floatformat:0|intcomma }}</span></div>
+    <div class="active-loan-card-row"><span>Paid</span><span>UGX {{ loan.amount_paid|floatformat:0|intcomma }}</span></div>
+    <div class="active-loan-card-row"><span>Balance</span><span>UGX {{ loan.current_balance|floatformat:0|intcomma }}</span></div>
+    <div class="active-loan-card-row"><span>Disbursed</span><span>{{ loan.disbursed_at|date:"d M Y"|default:"—" }}</span></div>
+  </article>
+{% empty %}
+  <div class="active-loan-empty">There are no active loans.</div>
+{% endfor %}
+
+{% if loans %}
+<div class="active-loans-table-wrap">
+  <table class="active-loans-table">
+    <thead>
+      <tr>
+        <th>Loan / Client</th>
+        <th>Branch</th>
+        <th>Principal</th>
+        <th>Terms</th>
+        <th>Total Payable</th>
+        <th>Paid</th>
+        <th>Balance</th>
+        <th>Disbursed</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for loan in loans %}
+      <tr>
+        <td><strong>#{{ loan.pk }} · {{ loan.client.full_name }}</strong><span class="secondary">{{ loan.client.telephone_number }} · {{ loan.client.nin }}</span></td>
+        <td>{{ loan.branch.name }}</td>
+        <td class="amount">UGX {{ loan.principal_amount|floatformat:0|intcomma }}</td>
+        <td>{{ loan.interest_rate }}%<span class="secondary">{{ loan.duration_months }} months</span></td>
+        <td class="amount">UGX {{ loan.total_payable|floatformat:0|intcomma }}</td>
+        <td class="amount">UGX {{ loan.amount_paid|floatformat:0|intcomma }}</td>
+        <td class="amount balance">UGX {{ loan.current_balance|floatformat:0|intcomma }}</td>
+        <td>{{ loan.disbursed_at|date:"d M Y"|default:"—" }}</td>
+        <td><a class="loan-detail-link" href="{% url 'loans:detail' loan.pk %}">Details</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock content %}

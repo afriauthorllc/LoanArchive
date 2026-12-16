@@ -64,3 +64,9 @@ class StaffUpdateForm(forms.ModelForm):
         ):
             raise forms.ValidationError('A user with this email already exists.')
         return email
+
+
+class BranchForm(forms.ModelForm):
+    class Meta:
+        model = Branch
+        fields = ('name', 'location')

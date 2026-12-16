@@ -68,6 +68,17 @@
         </select>
       </div>
       {% endif %}
+      {% if not request.user.is_superuser %}
+      <div>
+        <label for="staff-branch">Branch</label>
+        <select id="staff-branch" name="branch">
+          <option value="">All branches</option>
+          {% for branch in company_branches %}
+          <option value="{{ branch.pk }}" {% if selected_branch_id == branch.pk|stringformat:"s" %}selected{% endif %}>{{ branch.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
       <div>
         <label for="staff-search">Search</label>
         <input id="staff-search" name="q" value="{{ search }}" placeholder="Name or email">

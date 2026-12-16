@@ -31,6 +31,9 @@ class LoanRequestPageTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, '+ New Loan Request')
+        self.assertContains(response, 'id="loanRequestModal"')
+        self.assertContains(response, 'action="{}"'.format(reverse('loans:create_application')))
+        self.assertNotContains(response, '<a class="btn-primary" href="{}">'.format(reverse('loans:create_loan')))
         self.assertContains(response, 'Search by client name, NIN or phone')
 
     def test_new_request_page_renders_form(self):

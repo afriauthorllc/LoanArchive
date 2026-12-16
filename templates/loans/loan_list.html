@@ -7,8 +7,24 @@
 .loans-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 .loans-title{font-size:20px;font-weight:700;color:var(--blue)}
 .loans-title span{font-size:14px;color:#6b7280;font-weight:400;margin-left:6px}
-.btn-primary{background:var(--blue);color:white;border:none;padding:9px 18px;border-radius:24px;font-size:13px;font-weight:500;cursor:pointer;box-shadow:0 2px 8px rgba(30,74,138,.25);text-decoration:none}
+.btn-primary{background:var(--blue);color:white;border:none;padding:9px 18px;border-radius:24px;font-size:13px;font-weight:500;font-family:inherit;cursor:pointer;box-shadow:0 2px 8px rgba(30,74,138,.25);text-decoration:none}
 .btn-primary:hover{background:var(--blue-dark)}
+.loan-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;justify-content:center;align-items:flex-start;padding:20px 12px;overflow-y:auto}
+.loan-modal-overlay.active{display:flex}
+.loan-modal-box{background:white;border:1px solid var(--border);border-radius:12px;width:100%;max-width:480px;padding:16px;max-height:90vh;overflow-y:auto}
+.loan-modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.loan-modal-input-group{margin-bottom:12px;position:relative}
+.loan-modal-input-group label{font-size:11px;font-weight:700;color:var(--blue);text-transform:uppercase;display:block;margin-bottom:6px}
+.loan-modal-input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;outline:none;background:white;box-sizing:border-box}
+.loan-modal-input:focus{border-color:var(--blue)}
+.loan-client-results{position:absolute;top:100%;left:0;right:0;background:white;border:1px solid var(--border);border-radius:8px;max-height:220px;overflow-y:auto;z-index:2;display:none;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.loan-client-option{padding:12px;border-bottom:1px solid #f3f4f6;cursor:pointer}
+.loan-client-option:hover{background:#eef2ff}
+.loan-modal-section-title{font-size:12px;font-weight:800;color:var(--blue);text-transform:uppercase;margin:18px 0 10px;padding-top:14px;border-top:1px dashed #d1d5db}
+.loan-modal-actions{display:flex;gap:8px;margin-top:20px}
+.loan-modal-actions button{flex:1;padding:10px 16px;border-radius:8px;border:1px solid var(--border);font-size:13px;font-weight:600;cursor:pointer}
+.loan-modal-cancel{background:white}
+.loan-modal-submit{background:var(--blue);color:white;border-color:var(--blue)!important}
 .search-row{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .search-box{flex:1;min-width:220px;position:relative;background:white;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;padding:0 12px}
 .search-box input{border:none;outline:none;width:100%;padding:11px 8px;font-size:13px;background:transparent}
@@ -31,7 +47,72 @@ td{padding:12px;font-size:13px;border-top:1px solid var(--border)}
 
 <div class="loans-header">
   <div class="loans-title">Loan Applications <span id="loanCount">({{ loan_count }})</span></div>
-  <a class="btn-primary" href="{% url 'loans:create_loan' %}">+ New Loan Request</a>
+  <button type="button" class="btn-primary" onclick="openLoanRequestModal()">+ New Loan Request</button>
+</div>
+
+<div id="loanRequestModal" class="loan-modal-overlay" onclick="if(event.target===this) closeLoanRequestModal()">
+  <div class="loan-modal-box" role="dialog" aria-modal="true" aria-labelledby="loanRequestModalTitle">
+    <div class="loan-modal-head">
+      <h2 id="loanRequestModalTitle" style="margin:0;font-size:12px;font-weight:700;color:var(--blue);text-transform:uppercase">New Loan Application</h2>
+      <button type="button" class="btn" aria-label="Close" onclick="closeLoanRequestModal()">×</button>
+    </div>
+    <form method="post" action="{% url 'loans:create_application' %}" id="loanRequestForm" data-client-search-url="{% url 'clients:client_search_api' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'loans:list' %}">
+      <div class="loan-modal-input-group">
+        <label for="loanClientSearch">Search &amp; select client *</label>
+        <input type="text" id="loanClientSearch" class="loan-modal-input" placeholder="Type a name, NIN or phone..." autocomplete="off" required>
+        <input type="hidden" name="client_id" id="loanSelectedClientId">
+        <div id="loanClientResults" class="loan-client-results"></div>
+        <div id="loanSelectedClientPreview" style="font-size:12px;color:#059669;margin-top:6px;display:none;font-weight:700"></div>
+      </div>
+      <div class="loan-modal-input-group">
+        <label for="loanPrincipal">Principal amount (UGX) *</label>
+        <input type="number" id="loanPrincipal" name="principal_amount" class="loan-modal-input" required min="1000" placeholder="e.g. 1000000">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="loan-modal-input-group">
+          <label for="loanDuration">Duration (months) *</label>
+          <select id="loanDuration" name="duration_months" class="loan-modal-input" required>
+            <option value="1">1 Month</option><option value="3">3 Months</option><option value="6" selected>6 Months</option><option value="12">12 Months</option>
+          </select>
+        </div>
+        <div class="loan-modal-input-group">
+          <label for="loanInterest">Interest rate (%) *</label>
+          <input type="number" id="loanInterest" name="interest_rate" class="loan-modal-input" required value="10.00" step="0.01">
+        </div>
+      </div>
+      <div class="loan-modal-input-group">
+        <label for="loanCollateral">Collateral details *</label>
+        <textarea id="loanCollateral" name="collateral_details" class="loan-modal-input" rows="2" required placeholder="Motorcycle logbook..."></textarea>
+      </div>
+      <div class="loan-modal-section-title">Guarantor information</div>
+      <div class="loan-modal-input-group">
+        <label for="loanGuarantorName">Guarantor's name *</label>
+        <input type="text" id="loanGuarantorName" name="guarantor_name" class="loan-modal-input" required placeholder="e.g. John Doe">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="loan-modal-input-group">
+          <label for="loanGuarantorNin">Guarantor NIN *</label>
+          <input type="text" id="loanGuarantorNin" name="guarantor_nin" class="loan-modal-input" required maxlength="14" placeholder="CM123456789012" pattern="[A-Za-z0-9]{14}">
+        </div>
+        <div class="loan-modal-input-group">
+          <label for="loanGuarantorTelephone">Telephone number *</label>
+          <input type="text" id="loanGuarantorTelephone" name="guarantor_telephone" class="loan-modal-input" required placeholder="07XXXXXXXX">
+        </div>
+      </div>
+      <div class="loan-modal-input-group">
+        <label for="loanGuarantorRelationship">Relationship to client *</label>
+        <select id="loanGuarantorRelationship" name="guarantor_relationship" class="loan-modal-input" required>
+          <option value="">Select relationship</option><option value="FAMILY">Family Member</option><option value="FRIEND">Friend</option><option value="COLLEAGUE">Work Colleague</option><option value="SPOUSE">Spouse</option><option value="PARENT">Parent</option><option value="SIBLING">Sibling</option><option value="OTHER">Other</option>
+        </select>
+      </div>
+      <div class="loan-modal-actions">
+        <button type="button" class="loan-modal-cancel" onclick="closeLoanRequestModal()">Cancel</button>
+        <button type="submit" class="loan-modal-submit">Add as Pending</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <div class="search-row">
@@ -81,6 +162,104 @@ td{padding:12px;font-size:13px;border-top:1px solid var(--border)}
 
 <script>
 document.addEventListener('DOMContentLoaded', function(){
+  const modal = document.getElementById('loanRequestModal');
+  const loanForm = document.getElementById('loanRequestForm');
+  const clientSearch = document.getElementById('loanClientSearch');
+  const clientId = document.getElementById('loanSelectedClientId');
+  const clientResults = document.getElementById('loanClientResults');
+  const selectedClientPreview = document.getElementById('loanSelectedClientPreview');
+  let clientSearchTimer;
+  let clientSearchRequest = 0;
+
+  window.openLoanRequestModal = function(){
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    clientSearch.focus();
+  };
+  window.closeLoanRequestModal = function(){
+    modal.classList.remove('active');
+    document.body.style.overflow = '';
+    clientResults.style.display = 'none';
+    clearTimeout(clientSearchTimer);
+    clientSearchRequest++;
+  };
+
+  document.addEventListener('keydown', function(event){
+    if(event.key === 'Escape' && modal.classList.contains('active')) closeLoanRequestModal();
+  });
+
+  clientSearch.addEventListener('input', function(){
+    const query = this.value.trim();
+    clientId.value = '';
+    selectedClientPreview.style.display = 'none';
+    clearTimeout(clientSearchTimer);
+    const requestId = ++clientSearchRequest;
+    if(!query){
+      clientResults.style.display = 'none';
+      return;
+    }
+
+    clientSearchTimer = setTimeout(async function(){
+      try{
+        const url = new URL(loanForm.dataset.clientSearchUrl, window.location.origin);
+        url.searchParams.set('q', query);
+        const response = await fetch(url, {credentials: 'same-origin'});
+        if(!response.ok) throw new Error(`Client search failed (${response.status})`);
+        const clients = await response.json();
+        if(requestId !== clientSearchRequest) return;
+
+        clientResults.innerHTML = '';
+        if(clients.length === 0){
+          const empty = document.createElement('div');
+          empty.textContent = 'No matching clients found';
+          empty.style.cssText = 'padding:12px;color:#6b7280;font-size:13px';
+          clientResults.appendChild(empty);
+        }else{
+          clients.forEach(function(client){
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = 'loan-client-option';
+            option.style.cssText = 'display:block;width:100%;text-align:left;background:white;border:0;font:inherit';
+            const name = document.createElement('div');
+            name.textContent = client.name;
+            name.style.cssText = 'font-weight:700;font-size:13px';
+            const detail = document.createElement('div');
+            detail.textContent = `${client.code} · ${client.phone}`;
+            detail.style.cssText = 'font-size:11px;color:#6b7280';
+            option.append(name, detail);
+            option.addEventListener('click', function(){
+              clientId.value = client.id;
+              clientSearch.value = client.name;
+              selectedClientPreview.textContent = `✓ Selected: ${client.name}`;
+              selectedClientPreview.style.display = 'block';
+              clientResults.style.display = 'none';
+            });
+            clientResults.appendChild(option);
+          });
+        }
+        clientResults.style.display = 'block';
+      }catch(error){
+        if(requestId !== clientSearchRequest) return;
+        clientResults.innerHTML = '';
+        const failure = document.createElement('div');
+        failure.textContent = 'Unable to search clients. Please try again.';
+        failure.style.cssText = 'padding:12px;color:#b91c1c;font-size:13px';
+        clientResults.appendChild(failure);
+        clientResults.style.display = 'block';
+        console.error(error);
+      }
+    }, 250);
+  });
+
+  loanForm.addEventListener('submit', function(event){
+    if(!clientId.value){
+      event.preventDefault();
+      clientSearch.setCustomValidity('Select a client from the search results.');
+      clientSearch.reportValidity();
+    }
+  });
+  clientSearch.addEventListener('input', function(){clientSearch.setCustomValidity('');});
+
   const searchInput = document.getElementById('loanSearch');
   const rows = document.querySelectorAll('.loan-row');
   const cards = document.querySelectorAll('.loan-card');

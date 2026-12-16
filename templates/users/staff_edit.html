@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Edit Staff - LoanArchive{% endblock title %}
+{% block content %}
+<style>
+.edit-panel{max-width:620px;margin:0 auto;background:white;border:1px solid var(--border);border-radius:12px;padding:18px}
+.edit-panel h2{font-size:18px;color:var(--blue);margin-bottom:14px}
+.edit-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.edit-form label{display:block;font-size:11px;font-weight:700;color:#6b7280;margin-bottom:4px}
+.edit-form input,.edit-form select{width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:13px;box-sizing:border-box}
+.edit-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.staff-submit{border:0;background:var(--blue);color:white;padding:9px 14px;border-radius:8px;font-weight:700;cursor:pointer}
+.staff-error{color:#dc2626;font-size:11px}
+@media(max-width:600px){.edit-form{grid-template-columns:1fr}.edit-actions{grid-column:1}}
+</style>
+<section class="edit-panel">
+  <h2>Edit {{ staff_user.get_full_name|default:staff_user.username }}</h2>
+  <form method="post" class="edit-form">
+    {% csrf_token %}
+    {% for field in form %}
+    <div>
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% for error in field.errors %}<div class="staff-error">{{ error }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+    {% if form.non_field_errors %}<div class="staff-error" style="grid-column:1/-1">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="edit-actions">
+      <a href="{% url 'users:staff' %}" class="btn">Cancel</a>
+      <button type="submit" class="staff-submit">Save changes</button>
+    </div>
+  </form>
+</section>
+{% endblock content %}

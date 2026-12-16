@@ -1,9 +1,13 @@
+from decimal import Decimal
+
 from django.test import TestCase
 from django.urls import reverse
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
 from clients.models import Client as LoanClient
 from loans.models import Loan
+from transactions.models import Repayment
 from users.models import Branch, Company
 
 
@@ -58,3 +62,49 @@ class LoanRequestPageTests(TestCase):
         self.assertEqual(loan.client, self.client_record)
         self.assertEqual(loan.created_by_officer, self.user)
         self.assertEqual(loan.status, Loan.Status.PENDING)
+
+    def test_active_loan_page_lists_disbursed_loans_with_balances(self):
+        active_loan = Loan.objects.create(
+            client=self.client_record,
+            branch=self.branch,
+            principal_amount=Decimal('100000.00'),
+            interest_rate=Decimal('10.00'),
+            duration_months=2,
+            collateral_details='Motorcycle logbook',
+            status=Loan.Status.DISBURSED,
+            disbursed_at=timezone.now(),
+            created_by_officer=self.user,
+        )
+        Loan.objects.create(
+            client=self.client_record,
+            branch=self.branch,
+            principal_amount=Decimal('50000.00'),
+            interest_rate=Decimal('10.00'),
+            duration_months=2,
+            collateral_details='Household goods',
+            status=Loan.Status.APPROVED,
+            created_by_officer=self.user,
+        )
+        Repayment.objects.create(
+            loan=active_loan,
+            branch=self.branch,
+            book_number=1,
+            amount_paid=Decimal('20000.00'),
+            collected_by=self.user,
+        )
+
+        response = self.client.get(reverse('loans:active_list'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Active Loans')
+        self.assertContains(response, 'Amina Namusoke')
+        self.assertContains(response, 'UGX 120,000')
+        self.assertContains(response, 'UGX 20,000')
+        self.assertContains(response, 'UGX 100,000')
+        self.assertContains(response, reverse('loans:detail', args=[active_loan.pk]))
+        self.assertNotContains(response, 'Household goods')
+
+    def test_sidebar_links_to_active_loans(self):
+        response = self.client.get(reverse('loans:active_list'))
+
+        self.assertContains(response, 'href="{}"'.format(reverse('loans:active_list')))

@@ -1,59 +1,112 @@
 {% extends "base.html" %}
 {% load humanize %}
+{% block title %}Loan Applications - Loan Archive{% endblock title %}
 {% block content %}
+
 <style>
-.card{background:white;border:1px solid var(--border);border-radius:12px;margin-bottom:14px;overflow:hidden}
-.card-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #f3f4f6;font-weight:700;font-size:13px}
-.table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.table-wrap table{width:100%;min-width:700px;border-collapse:collapse}
-.table-wrap th{text-align:left;font-size:11px;color:#6b7280;padding:10px 16px;background:#f9fafb;white-space:nowrap}
-.table-wrap td{padding:12px 16px;font-size:13px;border-top:1px solid #f3f4f6;white-space:nowrap}
-.status{padding:4px 8px;border-radius:10px;font-size:10px;font-weight:700}
+.loans-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.loans-title{font-size:20px;font-weight:700;color:var(--blue)}
+.loans-title span{font-size:14px;color:#6b7280;font-weight:400;margin-left:6px}
+.btn-primary{background:var(--blue);color:white;border:none;padding:9px 18px;border-radius:24px;font-size:13px;font-weight:500;cursor:pointer;box-shadow:0 2px 8px rgba(30,74,138,.25);text-decoration:none}
+.btn-primary:hover{background:var(--blue-dark)}
+.search-row{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.search-box{flex:1;min-width:220px;position:relative;background:white;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;padding:0 12px}
+.search-box input{border:none;outline:none;width:100%;padding:11px 8px;font-size:13px;background:transparent}
+.search-box svg{flex-shrink:0;color:#9ca3af}
+.loan-table-wrap{background:white;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.mobile-loan-cards{display:none}
+.m-loan{background:white;border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.m-loan-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px}
+.m-loan-name{font-weight:700;font-size:14px;color:#111827}
+.m-loan-row{font-size:12px;color:#374151;margin-bottom:6px}
+.status{padding:4px 8px;border-radius:10px;font-size:10px;font-weight:700;white-space:nowrap}
 .s-pending{background:#fef3c7;color:#92400e}.s-approved{background:#dbeafe;color:#1e40af}.s-disbursed{background:#d1fae5;color:#065f46}.s-fully_paid{background:#e0e7ff;color:#3730a3}.s-rejected{background:#f3f4f6;color:#4b5563}.s-defaulted{background:#fee2e2;color:#991b1b}
 .btn{padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:white;color:var(--blue);font-size:11px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
-.m-card{padding:12px 14px;border-bottom:1px solid #f3f4f6}
-.desktop-only{display:block}.mobile-cards{display:none}
-@media(max-width:768px){.desktop-only{display:none !important}.mobile-cards{display:block !important}}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;text-transform:uppercase;color:#6b7280;padding:12px;text-align:left;background:#f9fafb}
+td{padding:12px;font-size:13px;border-top:1px solid var(--border)}
+.no-results{display:none;text-align:center;padding:20px;color:#6b7280;font-size:13px}
+@media(max-width:768px){.desktop-loan-table{display:none!important}.mobile-loan-cards{display:block}}
 </style>
 
-<div class="card">
-  <div class="card-head">
-    <span>Loans {% if request.GET.client %}for Client #{{ request.GET.client }}{% endif %}</span>
-    <a href="{% url 'dashboard:home' %}" style="color:var(--blue);font-size:11px;font-weight:600;text-decoration:none">← Dashboard</a>
-  </div>
+<div class="loans-header">
+  <div class="loans-title">Loan Applications <span id="loanCount">({{ loan_count }})</span></div>
+  <a class="btn-primary" href="{% url 'loans:create_loan' %}">+ New Loan Request</a>
+</div>
 
-  <div class="table-wrap desktop-only">
+<div class="search-row">
+  <div class="search-box">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <input type="text" id="loanSearch" value="{{ search_q }}" placeholder="Search by client name, NIN or phone..." autocomplete="off">
+  </div>
+</div>
+
+<div class="loan-table-wrap desktop-loan-table">
+  <div style="overflow-x:auto">
     <table>
       <thead><tr><th>LOAN ID</th><th>CLIENT</th><th>AMOUNT</th><th>STATUS</th><th>ACTION</th></tr></thead>
-      <tbody>
+      <tbody id="loanTableBody">
       {% for loan in loans %}
-      <tr>
-        <td style="font-weight:700">#{{ loan.id }}</td>
-        <td style="font-weight:600">{{ loan.client.full_name }}</td>
-        <td>UGX {{ loan.principal_amount|floatformat:0|intcomma }}</td>
-        <td><span class="status s-{{ loan.status|lower }}">{{ loan.status }}</span></td>
-        <td><a href="/loans/{{ loan.id }}/" class="btn">View Details</a></td>
-      </tr>
+        <tr class="loan-row" data-search="{{ loan.id }} {{ loan.client.full_name|lower }} {{ loan.client.nin|lower }} {{ loan.client.telephone_number }} {{ loan.status|lower }}">
+          <td style="font-weight:700">#{{ loan.id }}</td>
+          <td style="font-weight:600">{{ loan.client.full_name }}</td>
+          <td>UGX {{ loan.principal_amount|floatformat:0|intcomma }}</td>
+          <td><span class="status s-{{ loan.status|lower }}">{{ loan.get_status_display }}</span></td>
+          <td><a href="{% url 'loans:detail' loan.pk %}" class="btn">View Details</a></td>
+        </tr>
       {% empty %}
-      <tr><td colspan="5" style="text-align:center;color:#6b7280;padding:20px">No loans found.</td></tr>
+        <tr><td colspan="5" style="text-align:center;padding:20px;color:#6b7280">No loan applications found</td></tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
-
-  <div class="mobile-cards">
-    {% for loan in loans %}
-    <div class="m-card">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <strong>#{{ loan.id }} - {{ loan.client.full_name }}</strong>
-        <span class="status s-{{ loan.status|lower }}">{{ loan.status }}</span>
-      </div>
-      <div style="font-size:12px;color:#6b7280;margin:8px 0">UGX {{ loan.principal_amount|floatformat:0|intcomma }}</div>
-      <a href="/loans/{{ loan.id }}/" class="btn">View Details</a>
-    </div>
-    {% empty %}
-    <p style="padding:16px;color:#6b7280">No loans found.</p>
-    {% endfor %}
-  </div>
+  <div id="desktopNoResults" class="no-results">No loan applications matching your search</div>
 </div>
+
+<div class="mobile-loan-cards">
+  {% for loan in loans %}
+    <div class="m-loan loan-card" data-search="{{ loan.id }} {{ loan.client.full_name|lower }} {{ loan.client.nin|lower }} {{ loan.client.telephone_number }} {{ loan.status|lower }}">
+      <div class="m-loan-head">
+        <div class="m-loan-name">#{{ loan.id }} · {{ loan.client.full_name }}</div>
+        <span class="status s-{{ loan.status|lower }}">{{ loan.get_status_display }}</span>
+      </div>
+      <div class="m-loan-row">UGX {{ loan.principal_amount|floatformat:0|intcomma }}</div>
+      <a href="{% url 'loans:detail' loan.pk %}" class="btn">View Details</a>
+    </div>
+  {% empty %}
+    <p style="text-align:center;color:#6b7280;padding:20px">No loan applications found</p>
+  {% endfor %}
+  <div id="mobileNoResults" class="no-results">No loan applications matching your search</div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  const searchInput = document.getElementById('loanSearch');
+  const rows = document.querySelectorAll('.loan-row');
+  const cards = document.querySelectorAll('.loan-card');
+  const countEl = document.getElementById('loanCount');
+  const total = rows.length;
+  const desktopNo = document.getElementById('desktopNoResults');
+  const mobileNo = document.getElementById('mobileNoResults');
+
+  function filterLoans(){
+    const q = searchInput.value.toLowerCase().trim();
+    let visible = 0;
+    rows.forEach(row => {
+      const match = row.dataset.search.includes(q);
+      row.style.display = match ? '' : 'none';
+      if(match) visible++;
+    });
+    cards.forEach(card => {
+      card.style.display = card.dataset.search.includes(q) ? '' : 'none';
+    });
+    countEl.textContent = `(${visible})`;
+    desktopNo.style.display = visible === 0 && total > 0 ? 'block' : 'none';
+    mobileNo.style.display = visible === 0 && total > 0 ? 'block' : 'none';
+  }
+
+  searchInput.addEventListener('input', filterLoans);
+  if(searchInput.value) filterLoans();
+});
+</script>
 {% endblock content %}

@@ -21,15 +21,25 @@ from .services.application import create_loan_application
 
 def loan_list(request):
     status = request.GET.get('status', '')
-    q = request.GET.get('q', '')
+    q = request.GET.get('q', '').strip()
     loans = Loan.objects.select_related('client', 'branch', 'created_by_officer').order_by('-applied_at')
     if status:
         loans = loans.filter(status=status)
     if q:
-        loans = loans.filter(Q(client__first_name__icontains=q) | Q(client__last_name__icontains=q) | Q(client__nin__icontains=q))
+        loans = loans.filter(
+            Q(client__full_name__icontains=q) |
+            Q(client__nin__icontains=q) |
+            Q(client__telephone_number__icontains=q)
+        )
     if hasattr(request.user, 'role') and request.user.role == 'FIELD_OFFICER':
         loans = loans.filter(created_by_officer=request.user)
-    return render(request, 'loans/loan_list.html', {'loans': loans[:100], 'status_filter': status, 'search_q': q})
+    loan_count = loans.count()
+    return render(request, 'loans/loan_list.html', {
+        'loans': loans[:100],
+        'loan_count': loan_count,
+        'status_filter': status,
+        'search_q': q,
+    })
 
 @login_required
 def loan_detail(request, pk):
@@ -53,30 +63,21 @@ def loan_detail(request, pk):
 
 @login_required
 def create_loan(request):
-    if request.method == 'POST':
-        try:
-            loan = create_loan_application(
-                client_id=request.POST.get('client_id'),
-                user=request.user,
-                data=request.POST
-            )
-            messages.success(request, f'Loan for {loan.client.full_name} created')
-            return redirect('loan_list')
-        except Exception as e:
-            messages.error(request, str(e))
-            # re-render with data so user doesn't lose input
-            form = LoanApplicationForm(request.POST, user=request.user, company=company)
-            form.fields['product'].queryset = LoanProduct.objects.filter(company=company, is_active=True)
-            return render(request, 'loans/create.html', {'form': form, 'company': company})
+    form = LoanApplicationForm(
+        request.POST if request.method == 'POST' else None,
+        user=request.user,
+    )
+    if request.method == 'POST' and form.is_valid():
+        loan = form.save(commit=False)
+        loan.created_by_officer = request.user
+        loan.status = Loan.Status.PENDING
+        loan.save()
+        messages.success(request, f'Loan request for {loan.client.full_name} created')
+        return redirect('loans:list')
 
-    # GET - your old LoanForm logic
-    form = LoanApplicationForm(user=request.user, company=company)
-    form.fields['product'].queryset = LoanProduct.objects.filter(company=company, is_active=True)
-    
     return render(request, 'loans/create.html', {
-        'form': form, 
-        'company': company,
-        'title': 'New Loan Application'
+        'form': form,
+        'title': 'New Loan Request',
     })
     
     

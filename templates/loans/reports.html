@@ -29,8 +29,8 @@
 <div style="margin-bottom:14px">
   <h2 style="font-size:20px;font-weight:800;margin:0 0 12px">Reports</h2>
   <form method="GET" class="filter-row">
-    <div class="f"><label>From</label><input type="date" name="from" value="{{ request.GET.from|default:'2024-09-01' }}"></div>
-    <div class="f"><label>To</label><input type="date" name="to" value="{{ request.GET.to|default:'2024-09-30' }}"></div>
+    <div class="f"><label>From</label><input type="date" name="from" value="{{ start_date|date:'Y-m-d' }}"></div>
+    <div class="f"><label>To</label><input type="date" name="to" value="{{ end_date|date:'Y-m-d' }}"></div>
     <button class="btn-filter" type="submit">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
       Filter
@@ -83,6 +83,16 @@
     <div class="r-mini"><div class="bar" style="height:50%;background:#c7d2fe"></div><div class="bar" style="height:75%;background:#a5b4fc"></div><div class="bar" style="height:60%;background:#c7d2fe"></div><div class="bar" style="height:80%;background:#a5b4fc"></div><div class="bar" style="height:95%;background:#4f46e5"></div></div>
     <div class="r-footer"><span>Top: Kampala +6.1%</span><span>→</span></div>
   </a>
+
+  <a href="{% url 'expenses:list' %}?from={{ start_date|date:'Y-m-d' }}&to={{ end_date|date:'Y-m-d' }}" class="r-card c-orange">
+    <div class="r-head"><div class="r-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h4"/></svg></div><div><div class="r-title">Branch Expenses</div><div class="r-amount">UGX {{ total_expenses|floatformat:0|intcomma }}</div></div></div>
+    <div class="r-footer"><span>Recorded for selected period</span><span>→</span></div>
+  </a>
+
+  <div class="r-card c-green">
+    <div class="r-head"><div class="r-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></div><div><div class="r-title">Estimated Net Profit</div><div class="r-amount">UGX {{ net_profit|floatformat:0|intcomma }}</div></div></div>
+    <div class="r-footer"><span>Pro-rated interest collected (UGX {{ interest_collected|floatformat:0|intcomma }}) less expenses</span></div>
+  </div>
 </div>
 
 <div style="margin-top:16px;padding:12px;background:white;border:1px solid var(--border);border-radius:12px;display:flex;gap:8px">

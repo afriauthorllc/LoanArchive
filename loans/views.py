@@ -12,9 +12,12 @@ from django.contrib import messages
 from django.db import IntegrityError
 from django.db.models import Sum
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 
 from .models import Loan
 from transactions.models import Repayment
+from expenses.models import Expense
+from users.models import Branch
 from .forms import LoanApplicationForm
 from clients.models import Client
 
@@ -140,12 +143,52 @@ def loan_search_api(request):
     
 @login_required
 def reports_page(request):
-    today = timezone.now().date()
-    total_disbursed = Loan.objects.filter(status='DISBURSED').aggregate(s=Sum('principal_amount'))['s'] or 0
-    # add other aggregates as you need
+    today = timezone.localdate()
+    start_date = parse_date(request.GET.get('from', '')) or today.replace(day=1)
+    end_date = parse_date(request.GET.get('to', '')) or today
+
+    if request.user.is_superuser or request.user.role == 'SUPERUSER':
+        branches = Branch.objects.all()
+    elif request.user.role == 'OWNER' and request.user.company_id:
+        branches = Branch.objects.filter(company_id=request.user.company_id)
+    elif request.user.branch_id:
+        branches = Branch.objects.filter(pk=request.user.branch_id)
+    else:
+        branches = Branch.objects.none()
+
+    period_loans = Loan.objects.filter(branch__in=branches)
+    active_loans = period_loans.filter(status=Loan.Status.DISBURSED)
+    total_disbursed = period_loans.filter(
+        status=Loan.Status.DISBURSED,
+        disbursed_at__date__range=(start_date, end_date),
+    ).aggregate(total=Sum('principal_amount'))['total'] or Decimal('0.00')
+
+    repayments = Repayment.objects.filter(
+        branch__in=branches,
+        is_voided=False,
+        collection_date__range=(start_date, end_date),
+    ).select_related('loan')
+    interest_collected = Decimal('0.00')
+    for repayment in repayments:
+        loan = repayment.loan
+        total_payable = loan.total_payable
+        if total_payable:
+            loan_interest = total_payable - loan.principal_amount
+            interest_collected += repayment.amount_paid * loan_interest / total_payable
+
+    total_expenses = Expense.objects.filter(
+        branch__in=branches,
+        expense_date__range=(start_date, end_date),
+    ).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+
     return render(request, 'loans/reports.html', {
         'total_disbursed': total_disbursed,
-        'active_loans': Loan.objects.filter(status='DISBURSED').count(),
+        'active_loans': active_loans.count(),
+        'total_expenses': total_expenses,
+        'interest_collected': interest_collected,
+        'net_profit': interest_collected - total_expenses,
+        'start_date': start_date,
+        'end_date': end_date,
     }) 
     
     

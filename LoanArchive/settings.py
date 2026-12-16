@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     'transactions',
     'loans.apps.LoansConfig',
     'clients.apps.ClientsConfig',
+    'expenses.apps.ExpensesConfig',
     'billing',
 ]
 

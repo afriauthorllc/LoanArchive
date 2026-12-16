@@ -1,107 +1,124 @@
 {% extends 'base.html' %}
+{% load static %}
+{% block title %}Plans & billing · LoanArchive{% endblock %}
+{% block extra-css %}
+<link rel="stylesheet" href="{% static 'css/billing.css' %}">
+{% endblock %}
 {% block content %}
-<div style="max-width:800px;margin:0 auto;padding:16px;">
-
-  <!-- HEADER -->
-  <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
-    <a href="{% url 'dashboard:home' %}" style="width:36px;height:36px;display:grid;place-items:center;background:white;border-radius:8px;border:1px solid #e5e7eb;text-decoration:none;">←</a>
+<main class="billing-page">
+  <header class="billing-heading">
     <div>
-      <h2 style="font-size:18px;font-weight:800;margin:0;">Billing & Subscription</h2>
-      <p style="font-size:12px;color:#6b7280;margin:0;">Manage your LoanArchive plan</p>
+      <p class="billing-eyebrow">ACCOUNT</p>
+      <h1>Plans & billing</h1>
+      <p class="billing-intro">Choose the right tools for your lending business. Change plans whenever you need.</p>
     </div>
-  </div>
+    <a class="billing-help" href="https://wa.me/256730046875">Questions? Talk to us <span aria-hidden="true">↗</span></a>
+  </header>
 
-  <!-- CURRENT PLAN CARD -->
-  <div style="background:white;border-radius:16px;border:1px solid #e5e7eb;overflow:hidden;margin-bottom:16px;">
-    <div style="background:#1e4a8a;color:white;padding:16px;display:flex;justify-content:space-between;align-items:center;">
+  <section class="billing-current" aria-label="Current subscription">
+    <div class="current-icon" aria-hidden="true">✦</div>
+    <div class="current-copy">
+      <span class="current-label">YOUR CURRENT PLAN</span>
+      <h2>{{ current_plan.name }}</h2>
+      <p>
+        {% if subscription %}
+          {% if subscription.is_trial %}Trial{% else %}{{ branch.name|default:"Your branch" }}{% endif %}
+          {% if subscription.expires_at %} · Renews {{ subscription.expires_at|date:"d M Y" }}{% endif %}
+        {% else %}
+          Free forever · No payment details required
+        {% endif %}
+      </p>
+    </div>
+    {% if subscription %}
+      <span class="current-status {% if days_left <= 3 %}status-warning{% endif %}">
+        {% if days_left > 3 %}ACTIVE{% else %}{{ days_left }} DAYS LEFT{% endif %}
+      </span>
+    {% else %}
+      <span class="current-status">ACTIVE</span>
+    {% endif %}
+  </section>
+
+  <section class="plans-section" aria-labelledby="plans-heading">
+    <div class="section-heading">
       <div>
-        <div style="font-size:12px;opacity:.8;letter-spacing:.5px;">CURRENT PLAN</div>
-        <div style="font-size:20px;font-weight:800;">{{ branch.name|default:"Main Branch" }} • 65k</div>
+        <p class="billing-eyebrow">SIMPLE, TRANSPARENT PRICING</p>
+        <h2 id="plans-heading">Plans that grow with you</h2>
       </div>
-      {% if days_left > 3 %}
-        <span style="background:#10b981;color:white;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:800;">ACTIVE</span>
-      {% else %}
-        <span style="background:#ef4444;color:white;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:800;">{{ days_left }} DAYS LEFT</span>
-      {% endif %}
+      <span class="billing-currency">All prices in UGX · billed monthly</span>
     </div>
-    
-    <div style="padding:16px;">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
-        <div style="background:#f9fafb;padding:12px;border-radius:12px;">
-          <div style="font-size:11px;color:#6b7280;">AMOUNT</div>
-          <div style="font-size:16px;font-weight:800;">UGX 65,000 / month</div>
-        </div>
-        <div style="background:#f9fafb;padding:12px;border-radius:12px;">
-          <div style="font-size:11px;color:#6b7280;">EXPIRES ON</div>
-          <div style="font-size:16px;font-weight:800;">{{ subscription.expires_at|date:"d M Y" }}</div>
-        </div>
-      </div>
 
-      <!-- PROGRESS BAR -->
-      <div style="margin-bottom:16px;">
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:#6b7280;margin-bottom:4px;">
-          <span>Subscription Progress</span>
-          <span>{{ days_left }} days remaining</span>
+    <div class="plan-grid">
+      {% for plan in plans %}
+      <article class="plan-card {% if plan.slug == current_plan.slug %}plan-current{% endif %} {% if plan.featured %}plan-featured{% endif %}">
+        {% if plan.featured %}<div class="plan-ribbon">MOST POPULAR</div>{% endif %}
+        <div class="plan-topline">
+          <span class="plan-name">{{ plan.name }}</span>
+          {% if plan.slug == current_plan.slug %}<span class="plan-current-tag">YOUR PLAN</span>{% endif %}
         </div>
-        <div style="height:8px;background:#e5e7eb;border-radius:10px;overflow:hidden;">
-          <div style="height:100%;width:{{ progress_percent }}%;background:{% if days_left > 7 %}#10b981{% elif days_left > 3 %}#f59e0b{% else %}#ef4444{% endif %};"></div>
+        <p class="plan-description">{{ plan.description }}</p>
+        <div class="plan-price">
+          {% if plan.amount == 0 %}
+            <strong>Free</strong>
+          {% else %}
+            <strong>{{ plan.amount|floatformat:0 }}</strong><span> UGX <small>/ month</small></span>
+          {% endif %}
         </div>
-      </div>
-
-      <!-- RENEW BUTTONS -->
-      <div style="display:grid;gap:10px;">
-        <button onclick="openMoMoPay()" style="width:100%;background:#ffcc00;color:#111;padding:14px;border-radius:12px;border:none;font-weight:800;font-size:14px;display:flex;justify-content:center;align-items:center;gap:8px;cursor:pointer;">
-          <span>📱</span> Renew with MTN MoMo Pay
-        </button>
-        <button onclick="openAirtelPay()" style="width:100%;background:#f0f0f0;color:#111;padding:12px;border-radius:12px;border:1px solid #e5e7eb;font-weight:700;font-size:13px;cursor:pointer;">
-          Or Pay with Airtel Money
-        </button>
-      </div>
-      <p style="font-size:11px;color:#9ca3af;text-align:center;margin-top:8px;">You will receive a prompt on your phone to approve</p>
+        <p class="plan-fit">{{ plan.fit }}</p>
+        <a class="plan-action {% if plan.featured %}plan-action-primary{% endif %}"
+           href="{% if plan.amount == 0 %}#plans-heading{% else %}{% url 'billing_pay' %}?method=mtn&plan={{ plan.slug }}{% endif %}"
+           {% if plan.amount == 0 %}aria-label="Basic plan is free and included"{% endif %}>
+          {% if plan.slug == current_plan.slug %}Current plan{% elif plan.amount == 0 %}Included by default{% else %}Choose {{ plan.name }}{% endif %}
+        </a>
+        <ul class="plan-features">
+          {% for feature in plan.features %}
+          <li><span aria-hidden="true">✓</span>{{ feature }}</li>
+          {% endfor %}
+        </ul>
+      </article>
+      {% endfor %}
     </div>
-  </div>
+    <p class="plans-note">Need a tailored setup or several branches? <a href="https://wa.me/256730046875">Chat with our team</a>.</p>
+  </section>
 
-  <!-- WHAT YOU GET -->
-  <div style="background:white;border-radius:16px;border:1px solid #e5e7eb;padding:16px;margin-bottom:16px;">
-    <h4 style="font-size:13px;font-weight:800;margin:0 0 10px 0;">Included in 65k Plan:</h4>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;color:#374151;">
-      <div>✓ Unlimited Clients</div>
-      <div>✓ Unlimited Loans</div>
-      <div>✓ Repayments & Reports</div>
-      <div>✓ 1 Branch, All Staff</div>
+  {% if subscription and subscription.amount > 0 %}
+  <section class="payment-panel" id="payment-options" aria-labelledby="payment-heading">
+    <div>
+      <p class="billing-eyebrow">KEEP YOUR WORKFLOW RUNNING</p>
+      <h2 id="payment-heading">Renew your subscription</h2>
+      <p>Approve a secure payment prompt on your phone to continue using your plan.</p>
     </div>
-  </div>
+    <div class="payment-actions">
+      <a class="payment-button payment-mtn" href="{% url 'billing_pay' %}?method=mtn">Pay with MTN MoMo</a>
+      <a class="payment-button payment-airtel" href="{% url 'billing_pay' %}?method=airtel">Pay with Airtel Money</a>
+    </div>
+  </section>
+  {% endif %}
 
-  <!-- PAYMENT HISTORY -->
-  <div style="background:white;border-radius:16px;border:1px solid #e5e7eb;overflow:hidden;">
-    <div style="padding:14px 16px;border-bottom:1px solid #f3f4f6;font-weight:800;font-size:14px;">Payment History</div>
+  <section class="history-panel" aria-labelledby="history-heading">
+    <div class="history-heading">
+      <div>
+        <p class="billing-eyebrow">YOUR ACCOUNT</p>
+        <h2 id="history-heading">Payment history</h2>
+      </div>
+      <span class="history-caption">Latest transactions</span>
+    </div>
     {% for pay in payments %}
-    <div style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f9fafb;">
-      <div>
-        <div style="font-size:13px;font-weight:700;">UGX {{ pay.amount }}</div>
-        <div style="font-size:11px;color:#6b7280;">{{ pay.date|date:"d M Y" }} • {{ pay.method }}</div>
+    <div class="payment-row">
+      <div class="payment-mark" aria-hidden="true">↗</div>
+      <div class="payment-details">
+        <strong>UGX {{ pay.amount|floatformat:0 }}</strong>
+        <span>{{ pay.created_at|date:"d M Y" }} · {{ pay.get_method_display|default:pay.method|title }}</span>
       </div>
-      <span style="font-size:11px;background:#ecfdf5;color:#065f46;padding:4px 8px;border-radius:20px;font-weight:700;">{{ pay.status }}</span>
+      <span class="payment-status">{{ pay.status|title }}</span>
     </div>
     {% empty %}
-    <div style="padding:24px;text-align:center;color:#9ca3af;font-size:13px;">No payments yet</div>
+    <div class="history-empty">
+      <span class="empty-icon" aria-hidden="true">▤</span>
+      <strong>No payments yet</strong>
+      <span>Your receipts will appear here after your first payment.</span>
+    </div>
     {% endfor %}
-  </div>
-
-  <div style="text-align:center;padding:16px;">
-    <div style="font-size:11px;color:#9ca3af;">Need help? WhatsApp AfriAuthor: +256 730 046 875</div>
-  </div>
-
-</div>
-
-<script>
-function openMoMoPay(){
-  // Trigger your backend: /billing/pay/?method=mtn
-  window.location.href = "{% url 'billing_pay' %}?method=mtn";
-}
-function openAirtelPay(){
-  window.location.href = "{% url 'billing_pay' %}?method=airtel";
-}
-</script>
+  </section>
+  <footer class="billing-footer">Payments are processed securely. Need help? <a href="https://wa.me/256730046875">Contact AfriAuthor</a>.</footer>
+</main>
 {% endblock %}
-

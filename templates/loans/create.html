@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}New Loan Request - Loan Archive{% endblock title %}
+{% block content %}
+<style>
+.request-card{max-width:760px;margin:0 auto;background:white;border:1px solid var(--border);border-radius:12px;padding:20px}
+.request-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.request-title{font-size:20px;font-weight:700;color:var(--blue)}
+.request-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{margin-bottom:14px}
+.field-wide{grid-column:1/-1}
+.field label{display:block;font-size:12px;font-weight:700;color:#1e3a8a;margin-bottom:6px}
+.field select,.field input,.field textarea{width:100%;padding:11px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;background:white}
+.field textarea{resize:vertical}
+.field select:focus,.field input:focus,.field textarea:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 2px #dbeafe}
+.field ul.errorlist{color:#b91c1c;font-size:12px;padding-left:18px;margin:5px 0}
+.form-error{padding:10px 12px;margin-bottom:14px;background:#fee2e2;color:#991b1b;border-radius:8px;font-size:13px}
+.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+.btn{padding:10px 16px;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer}
+.btn-cancel{border:1px solid var(--border);background:white;color:#374151}
+.btn-submit{border:0;background:var(--blue);color:white}
+@media(max-width:600px){.request-card{padding:16px}.request-fields{grid-template-columns:1fr}.field-wide{grid-column:auto}.actions>*{flex:1;text-align:center}}
+</style>
+
+<div class="request-card">
+  <div class="request-header">
+    <div class="request-title">{{ title }}</div>
+  </div>
+
+  {% if form.non_field_errors %}
+    <div class="form-error">{{ form.non_field_errors }}</div>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="request-fields">
+      {% for field in form %}
+        <div class="field{% if field.name == 'collateral_details' %} field-wide{% endif %}">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<small style="display:block;color:#6b7280;margin-top:5px">{{ field.help_text }}</small>{% endif %}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="actions">
+      <a href="{% url 'loans:list' %}" class="btn btn-cancel">Cancel</a>
+      <button type="submit" class="btn btn-submit">Submit Loan Request</button>
+    </div>
+  </form>
+</div>
+{% endblock content %}

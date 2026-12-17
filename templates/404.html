@@ -1,0 +1,350 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Page Not Found | LoanArchive</title>
+  <link rel="icon" href="{% static 'images/favicon.png' %}" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Roboto", sans-serif;
+      color: #1f2937;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(30, 74, 138, 0.08), transparent 28rem),
+        #f3f6fb;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .error-card {
+      width: min(960px, 100%);
+      min-height: 520px;
+      display: grid;
+      grid-template-columns: 1fr 1.05fr;
+      background: #fff;
+      border: 1px solid #e5eaf2;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 24px 70px rgba(30, 74, 138, 0.14);
+    }
+
+    .error-panel {
+      position: relative;
+      min-height: 520px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      padding: 40px;
+      color: #fff;
+      background: linear-gradient(145deg, #1e4a8a 0%, #15346a 100%);
+    }
+
+    .error-panel::before,
+    .error-panel::after {
+      content: "";
+      position: absolute;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 50%;
+    }
+
+    .error-panel::before {
+      width: 320px;
+      height: 320px;
+      right: -180px;
+      top: -150px;
+    }
+
+    .error-panel::after {
+      width: 220px;
+      height: 220px;
+      left: -140px;
+      bottom: -100px;
+    }
+
+    .brand {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .illustration {
+      position: relative;
+      z-index: 1;
+      width: min(290px, 90%);
+      margin: auto;
+    }
+
+    .illustration svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 18px 24px rgba(7, 29, 66, 0.18));
+    }
+
+    .panel-caption {
+      position: relative;
+      z-index: 1;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.68);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .error-content {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 52px;
+    }
+
+    .error-code {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      margin-bottom: 18px;
+      padding: 7px 10px;
+      border: 1px solid #dbe4f1;
+      border-radius: 999px;
+      background: #f7f9fc;
+      color: #1e4a8a;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      max-width: 390px;
+      font-size: clamp(34px, 5vw, 48px);
+      line-height: 1.08;
+      letter-spacing: -0.04em;
+      color: #111827;
+    }
+
+    .message {
+      max-width: 410px;
+      margin-top: 18px;
+      color: #6b7280;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 30px;
+    }
+
+    .button {
+      min-height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 10px;
+      padding: 0 18px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: 180ms ease;
+    }
+
+    .button-primary {
+      border: 1px solid #1e4a8a;
+      background: #1e4a8a;
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(30, 74, 138, 0.16);
+    }
+
+    .button-primary:hover {
+      border-color: #163a6b;
+      background: #163a6b;
+      transform: translateY(-1px);
+    }
+
+    .button-secondary {
+      border: 1px solid #dfe4ec;
+      background: #fff;
+      color: #374151;
+    }
+
+    .button-secondary:hover {
+      border-color: #bcc7d6;
+      background: #f9fafb;
+    }
+
+    .support {
+      margin-top: 26px;
+      padding-top: 18px;
+      border-top: 1px solid #edf0f4;
+      color: #9ca3af;
+      font-size: 12px;
+    }
+
+    .support a {
+      color: #1e4a8a;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    @media (max-width: 760px) {
+      body {
+        padding: 16px;
+      }
+
+      .error-card {
+        min-height: 0;
+        grid-template-columns: 1fr;
+      }
+
+      .error-panel {
+        min-height: 210px;
+        padding: 24px;
+      }
+
+      .illustration {
+        position: absolute;
+        right: 12px;
+        bottom: -36px;
+        width: 210px;
+        opacity: 0.95;
+      }
+
+      .panel-caption {
+        display: none;
+      }
+
+      .error-content {
+        padding: 38px 24px 32px;
+      }
+
+      h1 {
+        font-size: 38px;
+      }
+    }
+
+    @media (max-width: 440px) {
+      .actions {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .button {
+        width: 100%;
+      }
+
+      .illustration {
+        width: 175px;
+        right: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="error-card" role="main">
+    <section class="error-panel" aria-label="LoanArchive">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1e4a8a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+        </div>
+        LoanArchive
+      </div>
+
+      <div class="illustration" aria-hidden="true">
+        <svg viewBox="0 0 320 260" fill="none">
+          <rect x="48" y="36" width="224" height="174" rx="18" fill="#F8FBFF"/>
+          <rect x="48" y="36" width="224" height="38" rx="18" fill="#DCE7F7"/>
+          <rect x="48" y="56" width="224" height="18" fill="#DCE7F7"/>
+          <circle cx="68" cy="55" r="5" fill="#1E4A8A" opacity=".55"/>
+          <circle cx="84" cy="55" r="5" fill="#1E4A8A" opacity=".28"/>
+          <circle cx="100" cy="55" r="5" fill="#1E4A8A" opacity=".28"/>
+          <rect x="70" y="92" width="68" height="10" rx="5" fill="#BFD0E7"/>
+          <rect x="70" y="112" width="146" height="8" rx="4" fill="#DDE6F2"/>
+          <rect x="70" y="132" width="126" height="8" rx="4" fill="#DDE6F2"/>
+          <rect x="70" y="152" width="96" height="8" rx="4" fill="#DDE6F2"/>
+          <rect x="70" y="178" width="74" height="18" rx="9" fill="#1E4A8A"/>
+          <circle cx="248" cy="174" r="50" fill="#EAF1FA"/>
+          <circle cx="248" cy="174" r="38" stroke="#1E4A8A" stroke-width="10"/>
+          <line x1="275" y1="201" x2="306" y2="232" stroke="#1E4A8A" stroke-width="12" stroke-linecap="round"/>
+          <line x1="236" y1="172" x2="260" y2="172" stroke="#1E4A8A" stroke-width="8" stroke-linecap="round"/>
+          <line x1="248" y1="160" x2="248" y2="184" stroke="#1E4A8A" stroke-width="8" stroke-linecap="round"/>
+          <circle cx="248" cy="174" r="6" fill="#F8FBFF"/>
+          <path d="M41 229h238" stroke="#AFC1D9" stroke-width="8" stroke-linecap="round" opacity=".65"/>
+        </svg>
+      </div>
+
+      <div class="panel-caption">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        Secure loan management
+      </div>
+    </section>
+
+    <section class="error-content">
+      <div class="error-code">Error 404</div>
+      <h1>We couldn’t find that page.</h1>
+      <p class="message">
+        The link may be outdated, or the page may have moved. You can return to your dashboard or go back to the previous page.
+      </p>
+
+      <div class="actions">
+        {% if request.user.is_authenticated %}
+          <a class="button button-primary" href="{% url 'dashboard:home' %}">
+            Go to dashboard
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M13 6l6 6-6 6"/>
+            </svg>
+          </a>
+        {% else %}
+          <a class="button button-primary" href="{% url 'users:login' %}">
+            Go to login
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M13 6l6 6-6 6"/>
+            </svg>
+          </a>
+        {% endif %}
+        <button class="button button-secondary" type="button" onclick="history.length > 1 ? history.back() : (window.location.href='/')">
+          Go back
+        </button>
+      </div>
+
+      <p class="support">
+        Need help? <a href="https://wa.me/256730046875?text=Hello%20Admin,%20I%20found%20a%20broken%20link%20in%20LoanArchive." target="_blank" rel="noopener">Contact support</a>
+      </p>
+    </section>
+  </main>
+</body>
+</html>

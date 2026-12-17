@@ -116,6 +116,8 @@ AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
 ]
 
+handler404 = 'django.views.defaults.page_not_found'
+
 
 # --- Real Email via Resend (SMTP) ---
 #EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'

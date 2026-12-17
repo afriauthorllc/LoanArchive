@@ -9,6 +9,16 @@
 .clients-title span{font-size:14px;color:#6b7280;font-weight:400;margin-left:6px}
 .btn-primary{background:var(--blue);color:white;border:none;padding:9px 18px;border-radius:24px;font-size:13px;font-weight:500;cursor:pointer;box-shadow:0 2px 8px rgba(30,74,138,.25)}
 .btn-primary:hover{background:var(--blue-dark)}
+.client-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;justify-content:center;align-items:flex-start;padding:20px 12px;overflow-y:auto}
+.client-modal-overlay.active{display:flex}
+.client-modal-box{background:white;border:1px solid var(--border);border-radius:12px;width:100%;max-width:520px;padding:18px;max-height:90vh;overflow-y:auto}
+.client-modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.client-modal-close{border:0;background:transparent;font-size:24px;line-height:1;cursor:pointer;color:#6b7280}
+.input-group{margin-bottom:14px}
+.input-group label{font-size:12px;font-weight:700;color:#1e3a8a;display:block;margin-bottom:6px}
+.input{width:100%;padding:11px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;outline:none;box-sizing:border-box}
+.input:focus{border-color:#2563eb;box-shadow:0 0 0 2px #dbeafe}
+.client-form-submit{width:100%;padding:12px;background:#2563eb;color:white;border:none;border-radius:8px;font-weight:700;margin-top:10px;cursor:pointer}
 .search-row{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .search-box{flex:1;min-width:220px;position:relative;background:white;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;padding:0 12px}
 .search-box input{border:none;outline:none;width:100%;padding:11px 8px;font-size:13px;background:transparent}
@@ -31,7 +41,17 @@ td{padding:12px;font-size:13px;border-top:1px solid var(--border)}
 
 <div class="clients-header">
   <div class="clients-title">My Clients <span id="clientCount">({{ clients.count }})</span></div>
-  <button class="btn-primary" onclick="window.location.href='{% url 'clients:add_new_client' %}'">+ New Client</button>
+  <button type="button" class="btn-primary" onclick="openClientModal()">+ New Client</button>
+</div>
+
+<div id="clientModal" class="client-modal-overlay" onclick="if(event.target===this) closeClientModal()">
+  <div class="client-modal-box" role="dialog" aria-modal="true" aria-labelledby="clientModalTitle">
+    <div class="client-modal-head">
+      <h2 id="clientModalTitle" style="margin:0;font-size:16px;font-weight:700;color:var(--blue)">Add New Client</h2>
+      <button type="button" class="client-modal-close" aria-label="Close" onclick="closeClientModal()">×</button>
+    </div>
+    {% include "clients/_client_form.html" %}
+  </div>
 </div>
 
 <div class="search-row">
@@ -93,6 +113,20 @@ td{padding:12px;font-size:13px;border-top:1px solid var(--border)}
 
 <script>
 document.addEventListener('DOMContentLoaded', function(){
+  const clientModal = document.getElementById('clientModal');
+  window.openClientModal = function(){
+    clientModal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    clientModal.querySelector('input[name="full_name"]').focus();
+  };
+  window.closeClientModal = function(){
+    clientModal.classList.remove('active');
+    document.body.style.overflow = '';
+  };
+  document.addEventListener('keydown', function(event){
+    if(event.key === 'Escape' && clientModal.classList.contains('active')) closeClientModal();
+  });
+
   const searchInput = document.getElementById('clientSearch');
   const rows = document.querySelectorAll('.client-row');
   const cards = document.querySelectorAll('.client-card');

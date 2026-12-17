@@ -44,6 +44,8 @@ label{font-size:12px;font-weight:700;color:#374151;margin-bottom:6px;display:blo
 .remember-label input{accent-color:#1e4a8a;width:15px;height:15px;cursor:pointer}
 .forgot-link{font-size:12px;color:#1e4a8a;font-weight:600;text-decoration:none}
 .forgot-link:hover{text-decoration:underline}
+.terms-link{font-size:11px;color:#6b7280;text-decoration:none}
+.terms-link:hover{color:#1e4a8a;text-decoration:underline}
 @media(max-width:800px){
   .card{grid-template-columns:1fr;max-width:420px}
   .left{padding:28px 24px}
@@ -109,7 +111,10 @@ label{font-size:12px;font-weight:700;color:#374151;margin-bottom:6px;display:blo
       <button type="submit" class="btn">Login to Dashboard →</button>
     </form>
     <div class="bottom">
-      <div class="dev"><strong>AfriAuthor LLC</strong> v1.0.2</div>
+      <div>
+        <div class="dev"><strong>AfriAuthor LLC</strong> v1.0.2</div>
+        <a class="terms-link" href="{% url 'dashboard:terms' %}">Terms &amp; Conditions</a>
+      </div>
       <a href="https://wa.me/256730046875?text=Hello%20Admin,%20I%20need%20help%20accessing%20LoanArchive%20Staff%20Portal." target="_blank" style="color:#128C7E; text-decoration:none; font-weight:600; display:flex; align-items:center; gap:5px;">
         <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" width="18"> Request Service
       </a>

@@ -7,6 +7,10 @@ from loans.models import Loan
 from transactions.models import Repayment
 from communications.models import StaffNotification  # <-- added
 
+
+def terms(request):
+    return render(request, 'dashboard/terms.html')
+
 @login_required
 def home(request):
     user = request.user

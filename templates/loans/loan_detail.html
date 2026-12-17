@@ -235,10 +235,11 @@ const REPAYMENTS = [
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 function fmtK(n){ return n >= 1000 ? (n/1000).toFixed(n % 1000 === 0 ? 0 : 1).replace(/\.0$/,'') + 'k' : String(n); }
 // Start on the month of the newest repayment, else today (order-independent)
-let current = new Date();
+const now = new Date();
+let current = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 if (REPAYMENTS.length){
   const newest = REPAYMENTS.map(r=>r.date).sort().pop().split('-');
-  current = new Date(+newest[0], +newest[1]-1, 1);
+  current = new Date(Date.UTC(+newest[0], +newest[1]-1, 1));
 }
 let selectedDate = REPAYMENTS.length ? REPAYMENTS.map(r=>r.date).sort().pop() : null;
 
@@ -253,11 +254,11 @@ function showDay(dateStr){
     items.map(r=>'<div class="row"><span><span class="cal-tag">[Book #'+r.book+'</span> <span class="cal-tag">['+r.mode+']</span> '+r.time+'</span><span><b>UGX '+r.amount_fmt+'</b> <span class="cal-check">✓</span></span></div>').join('');
 }
 function renderCalendar(){
-  const y = current.getFullYear(), m = current.getMonth();
+  const y = current.getUTCFullYear(), m = current.getUTCMonth();
   document.getElementById('monthLabel').textContent = MONTHS[m] + ' ' + y;
-  const firstDay = new Date(y, m, 1).getDay();
-  const daysInMonth = new Date(y, m+1, 0).getDate();
-  const daysInPrev = new Date(y, m, 0).getDate();
+  const firstDay = new Date(Date.UTC(y, m, 1)).getUTCDay();
+  const daysInMonth = new Date(Date.UTC(y, m+1, 0)).getUTCDate();
+  const daysInPrev = new Date(Date.UTC(y, m, 0)).getUTCDate();
   let html='', day=1, next=1, hasAny=false;
   for(let r=0;r<6;r++){
     html += '<tr>';
@@ -290,13 +291,13 @@ function renderCalendar(){
   });
   // Keep details in sync when month changes
   if(selectedDate){
-    const sd = new Date(selectedDate+'T00:00:00');
-    if(sd.getFullYear()===y && sd.getMonth()===m) showDay(selectedDate);
+    const [selectedYear, selectedMonth] = selectedDate.split('-').map(Number);
+    if(selectedYear===y && selectedMonth===m+1) showDay(selectedDate);
     else document.getElementById('dayDetails').innerHTML='';
   }
 }
-document.getElementById('prevBtn').addEventListener('click', ()=>{ current.setMonth(current.getMonth()-1); renderCalendar(); });
-document.getElementById('nextBtn').addEventListener('click', ()=>{ current.setMonth(current.getMonth()+1); renderCalendar(); });
+document.getElementById('prevBtn').addEventListener('click', ()=>{ current.setUTCMonth(current.getUTCMonth()-1); renderCalendar(); });
+document.getElementById('nextBtn').addEventListener('click', ()=>{ current.setUTCMonth(current.getUTCMonth()+1); renderCalendar(); });
 document.getElementById('listBtn').addEventListener('click', ()=>{
   document.getElementById('listView').style.display='block';
   document.getElementById('calendarView').style.display='none';

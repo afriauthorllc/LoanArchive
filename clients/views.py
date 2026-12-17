@@ -100,6 +100,43 @@ def client_detail(request, pk):
     return render(request, 'clients/client_detail.html', {'client': client})
 
 @login_required
+def edit_client(request, pk):
+    client = get_object_or_404(Client, pk=pk)
+    can_choose_branch = is_branch_manager(request.user)
+    branches = Branch.objects.all() if can_choose_branch else []
+
+    if request.method == 'POST':
+        form = ClientEntryForm(request.POST, request.FILES, instance=client)
+        if form.is_valid():
+            updated_client = form.save(commit=False)
+            if can_choose_branch:
+                branch_id = request.POST.get('branch')
+                if not branch_id:
+                    messages.error(request, "Please select a branch")
+                elif (branch := Branch.objects.filter(id=branch_id).first()) is None:
+                    messages.error(request, "Invalid branch selected")
+                else:
+                    updated_client.branch = branch
+                    updated_client.save()
+                    form.save_m2m()
+                    messages.success(request, f"Client {updated_client.full_name} updated")
+                    return redirect('clients:detail', pk=updated_client.pk)
+            else:
+                updated_client.save()
+                form.save_m2m()
+                messages.success(request, f"Client {updated_client.full_name} updated")
+                return redirect('clients:detail', pk=updated_client.pk)
+    else:
+        form = ClientEntryForm(instance=client)
+
+    return render(request, 'clients/edit_client.html', {
+        'form': form,
+        'client': client,
+        'branches': branches,
+        'can_choose_branch': can_choose_branch,
+    })
+
+@login_required
 def add_loan_for_client(request, client_id):
     client = get_object_or_404(Client, pk=client_id)
     

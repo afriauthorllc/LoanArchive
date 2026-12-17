@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ client.full_name }}{% endblock %}
+{% block content %}
+<style>
+.form-card{background:white;border-radius:12px;padding:18px;border:1px solid var(--border);max-width:520px;margin:auto}
+.input-group{margin-bottom:14px}
+.input-group label{font-size:12px;font-weight:700;color:#1e3a8a;display:block;margin-bottom:6px}
+.input{width:100%;padding:11px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;outline:none;box-sizing:border-box}
+.input:focus{border-color:#2563eb;box-shadow:0 0 0 2px #dbeafe}
+.actions{display:flex;gap:10px;margin-top:18px}
+.btn{padding:11px 16px;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;text-align:center;border:1px solid var(--border);cursor:pointer}
+.btn-blue{background:#2563eb;color:white;border-color:#2563eb}
+.errorlist{color:#dc2626;font-size:12px;margin:4px 0}
+</style>
+
+<div class="form-card">
+  <div style="background:#1e3a8a;color:white;padding:16px;border-radius:10px;margin:-18px -18px 18px -18px">
+    <h3 style="margin:0">Edit Client</h3>
+  </div>
+
+  <form method="POST" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}<div class="errorlist">{{ form.non_field_errors }}</div>{% endif %}
+
+    <div class="input-group">
+      <label>Passport Photo</label>
+      {% if client.passport_photo %}
+        <div style="margin-bottom:8px"><img src="{{ client.passport_photo.url }}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover"></div>
+      {% endif %}
+      {{ form.passport_photo }}
+      {{ form.passport_photo.errors }}
+    </div>
+
+    {% if can_choose_branch %}
+    <div class="input-group">
+      <label>Branch *</label>
+      <select name="branch" class="input" required>
+        {% for branch in branches %}
+          <option value="{{ branch.id }}" {% if branch.id == client.branch_id %}selected{% endif %}>{{ branch.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+
+    <div class="input-group"><label>Full Name *</label>{{ form.full_name }}{{ form.full_name.errors }}</div>
+    <div class="input-group"><label>National ID Number (NIN) *</label>{{ form.nin }}{{ form.nin.errors }}</div>
+    <div class="input-group"><label>Telephone Contact *</label>{{ form.telephone_number }}{{ form.telephone_number.errors }}</div>
+
+    <h4 style="color:#1e3a8a;font-size:12px;margin:20px 0 12px;border-bottom:1px dashed #d1d5db;padding-bottom:6px">PHYSICAL ADDRESS LOCATION MAPPING</h4>
+
+    <div class="input-group"><label>District</label>{{ form.district }}{{ form.district.errors }}</div>
+    <div class="input-group"><label>Sub-County</label>{{ form.sub_county }}{{ form.sub_county.errors }}</div>
+    <div class="input-group"><label>Parish</label>{{ form.parish }}{{ form.parish.errors }}</div>
+    <div class="input-group"><label>Village</label>{{ form.village }}{{ form.village.errors }}</div>
+    <div class="input-group"><label>Physical Landmark / Directions</label>{{ form.landmark }}{{ form.landmark.errors }}</div>
+
+    <div class="actions">
+      <a href="{% url 'clients:detail' client.pk %}" class="btn" style="flex:1;background:white">Cancel</a>
+      <button type="submit" class="btn btn-blue" style="flex:1">Save Changes</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

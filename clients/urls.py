@@ -10,5 +10,6 @@ urlpatterns = [
     path('add/', views.add_new_client, name='add_new_client'), # alias
     path('dashboard/', views.staff_dashboard, name='staff_dashboard'),
     path('<int:pk>/', views.client_detail, name='detail'),
+    path('<int:pk>/edit/', views.edit_client, name='edit'),
     path('<int:client_id>/add-loan/', views.add_loan_for_client, name='add_loan_for_client'),
 ]

@@ -1,6 +1,6 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
-from .models import Client
+from .models import Client, normalize_full_name
 
 class ClientEntryForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
@@ -15,7 +15,7 @@ class ClientEntryForm(forms.ModelForm):
         ]
         widgets = {
             'passport_photo': forms.ClearableFileInput(attrs={'class': 'form-input-file'}),
-            'full_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter full name e.g. John Doe'}),
+            'full_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter full name e.g. John Doe', 'style': 'text-transform: uppercase'}),
             'nin': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., CM950... (14 characters)'}),
             'telephone_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '0770000000 or +256770000000'}),
             'district': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'District'}),
@@ -34,8 +34,7 @@ class ClientEntryForm(forms.ModelForm):
     def clean_full_name(self):
         name = self.cleaned_data.get('full_name')
         if name:
-            # Remove extra spaces and Title Case
-            return ' '.join(name.strip().split()).title()
+            return normalize_full_name(name)
         return name
 
     def clean_telephone_number(self):

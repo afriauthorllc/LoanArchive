@@ -39,6 +39,12 @@ def normalize_phone_number(phone):
         return f"+256{phone}"
     return phone
 
+def normalize_full_name(name):
+    """Normalize client names for consistent uppercase display and storage."""
+    if not name:
+        return name
+    return ' '.join(name.strip().split()).upper()
+
 class Client(models.Model):
     passport_photo = models.ImageField(
         upload_to='clients/passports/',
@@ -96,10 +102,20 @@ class Client(models.Model):
                 raise ValidationError({'nin': _("NIN must be a valid 14 character uppercase string.")})
         
         if self.full_name:
-            self.full_name = ' '.join(self.full_name.strip().split()).title()
+            self.full_name = normalize_full_name(self.full_name)
         
         if self.telephone_number:
             self.telephone_number = normalize_phone_number(self.telephone_number)
+
+    def save(self, *args, **kwargs):
+        if self.full_name:
+            self.full_name = normalize_full_name(self.full_name)
+
+        update_fields = kwargs.get('update_fields')
+        if update_fields is not None:
+            kwargs['update_fields'] = set(update_fields) | {'full_name'}
+
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.full_name} ({self.nin})"

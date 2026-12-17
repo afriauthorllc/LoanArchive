@@ -64,4 +64,11 @@ class ClientEditTests(TestCase):
 
         self.assertRedirects(response, reverse('clients:detail', args=[self.client_obj.pk]))
         self.client_obj.refresh_from_db()
-        self.assertEqual(self.client_obj.full_name, 'Updated Name')
+        self.assertEqual(self.client_obj.full_name, 'UPDATED NAME')
+
+    def test_client_name_is_stored_in_uppercase(self):
+        self.client_obj.full_name = '  Mixed   Case Name  '
+        self.client_obj.save()
+        self.client_obj.refresh_from_db()
+
+        self.assertEqual(self.client_obj.full_name, 'MIXED CASE NAME')

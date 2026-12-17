@@ -19,3 +19,5 @@ class ClientListModalTests(TestCase):
         self.assertContains(response, 'role="dialog"')
         self.assertContains(response, 'action="{}"'.format(reverse('clients:add_new_client')))
         self.assertContains(response, 'enctype="multipart/form-data"')
+        self.assertContains(response, 'id="passportPhotoInput"')
+        self.assertContains(response, 'id="passportPhotoPreview"')

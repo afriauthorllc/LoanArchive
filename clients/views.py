@@ -75,6 +75,8 @@ def staff_dashboard(request):
 def client_list(request):
     q = request.GET.get('q', '').strip()
     clients = Client.objects.select_related('branch', 'assigned_field_officer').all()
+    can_choose_branch = is_branch_manager(request.user)
+    user_branch = get_user_branch(request.user)
     if q:
         # SAFE: searches both new full_name AND old fields
         clients = clients.filter(
@@ -84,7 +86,13 @@ def client_list(request):
             Q(nin__icontains=q) |
             Q(telephone_number__icontains=q)
         )
-    return render(request, 'clients/client_list.html', {'clients': clients, 'q': q})
+    return render(request, 'clients/client_list.html', {
+        'clients': clients,
+        'q': q,
+        'branches': Branch.objects.all() if can_choose_branch else [],
+        'can_choose_branch': can_choose_branch,
+        'user_branch': user_branch,
+    })
 
 @login_required
 def client_detail(request, pk):

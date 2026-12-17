@@ -3,7 +3,10 @@
 
 <div class="input-group">
   <label>Passport Photo Upload</label>
-  <input type="file" name="passport_photo" class="input" accept="image/*">
+  <input type="file" name="passport_photo" class="input" accept="image/*" id="passportPhotoInput">
+  <div id="passportPhotoPreview" aria-live="polite" hidden>
+    <img alt="Selected passport photo preview" style="display:block;max-width:160px;max-height:160px;object-fit:cover;margin-top:10px;border-radius:8px">
+  </div>
 </div>
 
 {% if can_choose_branch %}
@@ -37,3 +40,28 @@
 
 <button type="submit" class="client-form-submit">Save Client</button>
 </form>
+
+<script>
+(function(){
+  const photoInput = document.getElementById('passportPhotoInput');
+  const preview = document.getElementById('passportPhotoPreview');
+  const previewImage = preview.querySelector('img');
+  let previewUrl;
+
+  photoInput.addEventListener('change', function(){
+    if(previewUrl) URL.revokeObjectURL(previewUrl);
+
+    const photo = photoInput.files[0];
+    if(!photo){
+      preview.hidden = true;
+      previewImage.removeAttribute('src');
+      previewUrl = undefined;
+      return;
+    }
+
+    previewUrl = URL.createObjectURL(photo);
+    previewImage.src = previewUrl;
+    preview.hidden = false;
+  });
+})();
+</script>

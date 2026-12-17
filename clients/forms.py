@@ -3,6 +3,10 @@ from django.utils.translation import gettext_lazy as _
 from .models import Client
 
 class ClientEntryForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['passport_photo'].required = False
+
     class Meta:
         model = Client
         fields = [
